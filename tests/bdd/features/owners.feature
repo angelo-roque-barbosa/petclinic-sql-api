@@ -165,8 +165,8 @@ Cenário: GET devolve exatamente os donos do banco cujo sobrenome começa com o 
 Cenário: Enviar POST com id de dono existente não sobrescreve o dono cadastrado
   Dado que existe dono cadastrado com id "01"
   Quando enviar POST para "/api/owners" com os dados
-  | firstName | lastName | address             | telephone | id |
-  | Jão       | Souza    | Rua das Flores, 110 | 819998887 | 01 |
+  | firstName | lastName | address             | telephone  | id |
+  | Jão       | Souza    | Rua das Flores, 110 | 8199988877 | 01 |
   Então a resposta deve ser 201
   E o id devolvido deve ser diferente de "01"
   E o GET do id devolvido deve responder 200 com os dados enviados
@@ -175,8 +175,17 @@ Cenário: Enviar POST com id de dono existente não sobrescreve o dono cadastrad
 @CT_API_OWNERS_14 @criacao @negativa @media
 Cenário: API deve recusar POST com nome e sobrenome com caracteres numéricos
   Quando enviar POST para "/api/owners" com os dados
-  | firstName | lastName | address             | telephone |
-  | Jão2      | Souza3   | Rua das Flores, 110 | 819998887 |
+  | firstName | lastName | address             | telephone  |
+  | Jão2      | Souza3   | Rua das Flores, 110 | 8199988877 |
   Então a resposta deve ser 400
   E o corpo da resposta deve indicar os campos "<firstName>" e "<lastName>" inválidos
   E o dono com nome "Jão2" e sobrenome "Souza3" não deve estar no banco
+
+@CT_API_OWNERS_15 @criacao @positiva @media
+Cenário: Cadastrar dono com nome e sobrenome com valor limite mínimo 
+  Quando envia POST para "/api/owners" com os dados
+  | firstName | lastName | address             | telephone  |
+  | A         | A        | Rua das Flores, 110 | 8199988877 |
+  Então a resposta deve ser 201
+  E GET do id devolvido responde dono com os dados cadastrados nome "A" e sobrenome "A"
+
