@@ -132,5 +132,51 @@ Cenário: Atualizar dono com telefone invalido
 Cenário: Apagar dono sem pet
   Dado que existe um dono cadastrado sem pet
   Quando enviar DELETE para "/api/owners/{id}"
+  Então a resposta deve ser 204
+  E GET do dono apagado deve responder 404
+
+@CT_API_OWNERS_10 @exclusao @positiva @alta
+Cenário: Apagar dono remove junto pet e visita dele
+  Dado que existe um dono cadastrado com pet e visita
+  Quando enviar DELETE para "/api/owner/{id}"
+  Então a responde deve ser 200
+  E GET ao dono responde 404
+  E GET ao pet responde 404
+  E GET a visita responde 404
+
+@CT_API_OWNERS_11 @consulta @negativa @media
+Cenário: GET para id numérico não existente responde 404
+  Dado que não existe dono com id 9999
+  Quando enviar GET para "/api/owners/{id}" com o id 9999
+  Então a resposta deve ser 404
+  E o corpo da resposta deve conter a mensagem de erro de dono não encontrado
+
+@CT_API_OWNERS_12 @consulta @positiva @media
+Cenário: GET devolve exatamente os donos do banco cujo sobrenome começa com o termo
+  Dado que existem donos cadastrados com os sobrenomes "Quixadaum" e "Quixadadois"
+  E exite um dono cadastrado com o sobrenome "Outrosobrenome"
+  Quando enviar GET para "/api/owners?lastName=<Quixada>"
   Então a resposta deve ser 200
-  E o dono deve ser apagado do banco de dados
+  E os ids retornados devem ser exatamente os dos donos "Quixadaum" e "Quixadadois"
+  E todos os sobrenomes retornados devem começar com o prefixo "Quixada"
+  E o dono "outrosobrenome" não deve ser retornado
+
+@CT_API_OWNERS_13 @criacao @positiva @alta
+Cenário: Enviar POST com id de dono existente não sobrescreve o dono cadastrado
+  Dado que existe dono cadastrado com id "01"
+  Quando enviar POST para "/api/owners" com os dados
+  | firstName | lastName | address             | telephone | id |
+  | Jão       | Souza    | Rua das Flores, 110 | 819998887 | 01 |
+  Então a resposta deve ser 201
+  E o id devolvido deve ser diferente de "01"
+  E o GET do id devolvido deve responder 200 com os dados enviados
+  E o GET do id 01 deve responder 200 com os dados originais inalterados
+
+@CT_API_OWNERS_14 @criacao @negativa @media
+Cenário: API deve recusar POST com nome e sobrenome com caracteres numéricos
+  Quando enviar POST para "/api/owners" com os dados
+  | firstName | lastName | address             | telephone |
+  | Jão2      | Souza3   | Rua das Flores, 110 | 819998887 |
+  Então a resposta deve ser 400
+  E o corpo da resposta deve indicar os campos "<firstName>" e "<lastName>" inválidos
+  E o dono com nome "Jão2" e sobrenome "Souza3" não deve estar no banco

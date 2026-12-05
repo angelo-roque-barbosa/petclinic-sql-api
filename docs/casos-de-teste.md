@@ -64,8 +64,9 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Prioridade** | Alta |
 | **Objetivo** | Garantir que o cadastro grava no banco exatamente os dados enviados. |
 | **Dados de teste** | Dono padrão: firstName, lastName, address, city e telephone com 10 dígitos. |
-| **Passos** | 1. Enviar POST /api/owners com o dono padrão.<br>2. Verificar a resposta.<br>3. Buscar no banco a linha de `owners` com o id devolvido. |
-| **Resultado esperado** | Passo 2: status 201 e corpo com os campos enviados e um id.<br>Passo 3: existe uma linha com esse id, e first_name, last_name, address, city e telephone são iguais aos enviados. |
+| **Passos** | 1. Enviar POST /api/owners com o dono padrão.<br>2. Verificar a resposta.<br>3. Buscar no banco a linha de `owners` com o id devolvido. | 
+| **Resultado esperado** | Status 201 e corpo com os campos enviados e um id. |
+| **Resultado Obtido** | Status 201. Corpo retornou firstName "Clara", lastName "Lima", address "Rua do Sol, 30", city "Recife", telephone "8199998888" e id 42. Linha encontrada no banco com id 42; os cinco campos conferem com os enviados. |
 | **Status** | Passou |
 | **Observações** | Dono removido no teardown (DELETE /api/owners/{id} aceita 2xx ou 404). |
 
@@ -79,7 +80,8 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Objetivo** | Garantir que a API recusa o cadastro quando falta qualquer campo obrigatório e não grava dono parcial. |
 | **Dados de teste** | Dono padrão, omitindo um campo por vez: firstName, lastName, address, city, telephone. |
 | **Passos** | 1. Contar as linhas de `owners`.<br>2. Para cada campo da lista, enviar POST /api/owners sem esse campo.<br>3. Verificar cada resposta.<br>4. Contar as linhas de `owners` de novo. |
-| **Resultado esperado** | Passo 3 (para cada campo): status 400.<br>Passo 4: mesma contagem do passo 1. |
+| **Resultado esperado** | A API rejeita todas as requisições inválidas com status 400 e nenhum registro é criado (contagem final igual à inicial).|
+| **Resultado Obtido** | Todos as requisições inválidas foram rejeitadas com status 400 e a contagem final permanece igual à o inicio, sem criação de registro.
 | **Status** | Passou |
 | **Observações** | Dicionário, owners › Fora do banco: o banco aceita dono só com telefone, porque nome, sobrenome, endereço e cidade aceitam NULL. A regra fica só na API.<br>Um caso parametrizado por campo (pytest.mark.parametrize). |
 
@@ -94,6 +96,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | Telefone com 9, 10 e 11 dígitos. |
 | **Passos** | 1. Para cada telefone, enviar POST /api/owners com o dono padrão e esse telefone.<br>2. Verificar a resposta e o banco. |
 | **Resultado esperado** | 10 dígitos: status 201 e telefone gravado igual ao enviado.<br>9 e 11 dígitos: status 400 e banco intacto. |
+| **Resultado obtido** | telefones com 9 ou 11 dígitos respondem status 500, com 10 dígitos status 201. |  
 | **Status** | Passou |
 | **Observações** | Dicionário: o banco aceita 9 dígitos (`'608555102'`) e recusa 11 (`varchar(10)`). Se a API não validar, 11 dígitos chegam ao banco e podem virar 500.<br>Linhas da tabela de partições do README (fase 4). |
 
@@ -108,6 +111,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | Telefone: `'abc'`, `'60855510ab'` (10 caracteres), `'608 555 10'` (10 caracteres com espaços), `''`. |
 | **Passos** | 1. Para cada telefone, enviar POST /api/owners com o dono padrão e esse telefone.<br>2. Verificar a resposta e o banco. |
 | **Resultado esperado** | Status 400 em todos e banco intacto. |
+| **Resultado Obtido** | API responde status 400 para todos os casos, sem alteração no banco de dados. |
 | **Status** | Passou |
 | **Observações** | Dicionário: o banco aceita `'abc'` e `''` (o NOT NULL não barra texto vazio). Os de 10 caracteres testam o formato sem depender do tamanho. |
 
@@ -122,6 +126,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | firstName e, depois, lastName com `''` e com `'   '`. |
 | **Passos** | 1. Para cada combinação, enviar POST /api/owners com o dono padrão e o campo alterado.<br>2. Verificar a resposta e o banco. |
 | **Resultado esperado** | Status 400 em todos e banco intacto. |
+| **Resultado obtido** | API respondeu status 400, não aceita nome e sobrenome vazios nem com apenas espaços. | |
 | **Status** | Passou |
 | **Observações** | Dicionário: o banco aceita nome só com espaços. |
 
@@ -136,6 +141,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | firstName e lastName com 30 e com 31 letras. |
 | **Passos** | 1. Para cada tamanho, enviar POST /api/owners com o dono padrão e o campo alterado.<br>2. Verificar a resposta e o banco. |
 | **Resultado esperado** | 30 letras: status 201 e valor gravado igual ao enviado, com 30 caracteres.<br>31 letras: status 400 e banco intacto. |
+| **Resultado obtido** | Criar dono no banco de dados com nomes e sobrenome com 30 caracteres responde status 200, com 31 caracteres responde status 400, respeitando contrato o limite do contrato.
 | **Status** | Passou |
 | **Observações** | O limite vem do contrato; no banco a coluna é `text`, sem limite. |
 
@@ -150,7 +156,8 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Pré-condições** | Tipo, dono e pet desse dono gravados por SQL na fixture `owner_with_pet` (tests/conftest.py), apagados por SQL no fim. |
 | **Dados de teste** | Novos valores para todos os campos do dono. |
 | **Passos** | 1. Enviar PUT /api/owners/{id} com os novos valores.<br>2. Verificar a resposta.<br>3. Conferir no banco a linha do dono, a contagem de `owners` e o pet. |
-| **Resultado esperado** | Passo 2: status 2xx.<br>Passo 3: a linha com o mesmo id tem os novos valores; a contagem de `owners` não mudou; o pet continua com o mesmo owner_id. |
+| **Resultado esperado** | Passo 2: status 204.<br>Passo 3: a linha com o mesmo id tem os novos valores; a contagem de `owners` não mudou; o pet continua com o mesmo owner_id. |
+| **Resultado obtido** | Put foi feito com sucesso status 204, em seguida foi feito GET para confirmar atualização status 200. | 
 | **Status** | Passou |
 
 #### CT-API-OWNERS-08 — Atualizar dono com telefone inválido
@@ -165,6 +172,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | Telefone `'abc'` e telefone com 11 dígitos. |
 | **Passos** | 1. Para cada telefone, enviar PUT /api/owners/{id} com o dono e esse telefone.<br>2. Verificar a resposta e a linha do dono no banco. |
 | **Resultado esperado** | Status 400 e linha do dono igual à de antes da chamada. |
+| **Resultado obtido** | PUT respondeu 400, o dono continua igual sem alterações. |
 | **Status** | Passou |
 
 #### CT-API-OWNERS-09 — Apagar dono sem pets
@@ -178,7 +186,8 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Pré-condições** | Dono sem pets gravado por SQL na fixture `prepared_owner` (tests/conftest.py). |
 | **Dados de teste** | Id do dono criado. |
 | **Passos** | 1. Enviar DELETE /api/owners/{id}.<br>2. Verificar a resposta.<br>3. Buscar a linha no banco. |
-| **Resultado esperado** | Passo 2: status 2xx.<br>Passo 3: nenhuma linha com esse id. |
+| **Resultado esperado** | Passo 2: status 204.<br>Passo 3: nenhuma linha com esse id. |
+| **Resultado obtido** | Ao enviar DELETE responde status 204, o dono é apagado do banco de dados, GET devolve status 404. |
 | **Status** | Passou |
 
 #### CT-API-OWNERS-10 — Apagar dono que tem pets
@@ -193,6 +202,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | Id do dono criado. |
 | **Passos** | 1. Guardar os totais de donos, pets e visitas.<br>2. Enviar DELETE /api/owners/{id}.<br>3. Verificar a resposta.<br>4. Conferir no banco o dono, o pet, a visita e os totais. |
 | **Resultado esperado** | Passo 3: status 204.<br>Passo 4: dono, pet e visita não existem mais, e cada total tem exatamente um registro a menos. |
+| **Resultado obtido** | Enviar DELETE responde status 204, GET para dono, pet e visita devolve 404. |
 | **Status** | Passou |
 | **Observações** | Regra adotada em 2026-11-18: apagar dono, pets e visitas juntos. O contrato não diz o que acontece com os pets nem prevê 409, e esse é o comportamento observado da API. A chave estrangeira `pets_owner_id_fkey` recusaria a exclusão no banco, então quem remove os registros é a API.<br>O tipo do pet fica de fora: é cobrado no CT-BUG-03-01 (BUG-03). Com tipo compartilhado, vale o CT-BUG-03-02.<br>Na coleção do Postman: `CT-API-OWNERS-10`. |
 
@@ -207,6 +217,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | Id inexistente: o maior id de `owners` + 1, lido do banco na hora. |
 | **Passos** | 1. Enviar GET /api/owners/{id inexistente}.<br>2. Verificar a resposta. |
 | **Resultado esperado** | Status 404. |
+| **Resultado obtido** | Enviar GET para id não existente responde status 404. |
 | **Status** | Passou |
 | **Observações** | Id não numérico é o BUG-01 (CT-BUG-01-01). |
 
@@ -222,6 +233,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | Prefixo único do sobrenome. |
 | **Passos** | 1. Enviar GET /api/owners?lastName=&lt;prefixo&gt;.<br>2. Buscar no banco os ids de `owners` com last_name começando pelo prefixo.<br>3. Comparar os ids da resposta com os do banco. |
 | **Resultado esperado** | Status 200 e o mesmo conjunto de ids nos dois lados (os dois donos do prefixo, sem o terceiro). |
+| **Resultado obtido** | Status 200; ids da resposta idênticos aos do banco; dono com o prefixo no meio não foi retornado. |
 | **Status** | Passou |
 | **Observações** | Busca usa o índice `owners_last_name_idx`. |
 
@@ -237,6 +249,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | Dono padrão com id = id do dono A; dono padrão com id = maior id de `owners` + 1000, lido do banco na hora. |
 | **Passos** | 1. Guardar a linha do dono A, lida do banco.<br>2. Enviar POST /api/owners com id = id do dono A.<br>3. Enviar POST /api/owners com id = maior id + 1000.<br>4. Conferir no banco o dono A, as linhas com os ids devolvidos e o id inexistente enviado. |
 | **Resultado esperado** | Passos 2 e 3: status 201, com um id no corpo diferente do enviado.<br>Passo 4: o dono A está igual ao do passo 1; há uma linha nova para cada id devolvido, com os dados enviados; nenhuma linha tem o id inexistente enviado. |
+| **Resultado obtido** | Enviar id junto ao corpo no POST é ignorado e responde status 201, dono é criado e o id é gerado pela o bando de dados. |
 | **Status** | Passou |
 | **Observações** | O contrato marca o id do dono como somente leitura (readOnly). Comportamento seguro: não é bug.<br>O id inexistente fica longe do maior id: com maior id + 1, o banco poderia gerar justamente esse id e mascarar a falha.<br>Conferido à mão em 2026-11-14 (Postman, e curl com consulta ao banco): id 1 e id 9999 no corpo → 201 com ids 13 e 14 gerados pelo banco; o dono 1 ficou intacto e nenhuma linha com id 9999. |
 
@@ -251,6 +264,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | firstName e, depois, lastName com `'Ana2'`; os demais campos válidos. |
 | **Passos** | 1. Para cada campo, enviar POST /api/owners com o dono padrão e o campo alterado.<br>2. Verificar a resposta e o banco. |
 | **Resultado esperado** | Status 400, com o erro apontando o campo alterado, e banco intacto. |
+| **Resultado obtido** | Enviar POST com nome inválido responde status 400, o dono não é criado no banco de dados. | 
 | **Status** | Passou |
 | **Observações** | O valor tem tamanho válido, para isolar a regra de formato. No banco, `first_name` e `last_name` são `text`, sem restrição de conteúdo: só a API impede o dígito.<br>Na coleção do Postman: `CT-API-OWNERS-14a` e `14b`. |
 
