@@ -483,3 +483,15 @@ def pet_with_two_visits(db, owner_with_pet_and_visit):
     ).fetchone()[0]
     yield created
     db.execute(DELETE_VISIT, (created["second_visit_id"],))
+
+import pytest
+
+@pytest.fixture
+def ler_corpo():
+    def _ler_corpo(response):
+        try:
+            body = response.json()
+        except ValueError:
+            return {}
+        return body if isinstance(body, dict) else {}
+    return _ler_corpo

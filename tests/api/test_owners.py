@@ -5,19 +5,12 @@ import re
 import pytest
 
 from conftest import COUNT_PETS, COUNT_VISITS, SELECT_MAX_OWNER_ID, SELECT_OWNER_BY_ID, SELECT_VISIT_PET_ID
+from dados import OWNER
 
-# Dono padrão do docs/casos-de-teste.md: nome e sobrenome só com letras, telefone com 10 dígitos.
-OWNER = {
-    "firstName": "Clara",
-    "lastName": "Lima",
-    "address": "Rua do Sol, 30",
-    "city": "Olinda",
-    "telephone": "8199990002",
-}
 
 
 def test_criar_dono_com_dados_validos_grava_os_dados_enviados(api, db, owners_to_delete):
-    """CT-API-OWNERS-01: criar um dono com dados válidos grava no banco exatamente os dados enviados."""
+    """CT_API_OWNERS_01: criar um dono com dados válidos grava no banco exatamente os dados enviados."""
     # Agir
     response = api.post("/owners", json=OWNER)
     body = response.json()
@@ -44,34 +37,41 @@ SELECT COUNT(*) FROM owners;
 """
 
 @pytest.mark.parametrize("missing_field", ["firstName", "lastName", "address", "city", "telephone"])
-def test_criar_dono_sem_campo_obrigatorio_e_recusado_sem_gravar(api, db, owners_to_delete, missing_field):
-    """CT-API-OWNERS-02: criar um dono sem um dos campos obrigatórios responde 400 e não grava dono parcial."""
+def test_criar_dono_sem_campo_obrigatorio_e_recusado_sem_gravar(
+    api, db, owners_to_delete, ler_corpo, missing_field
+):
+    """CT_API_OWNERS_02: criar um dono sem um dos campos obrigatórios responde 400 e não grava dono parcial."""
     # Preparar: o dono padrão sem o campo da vez, e o total de donos antes
     payload = {field: value for field, value in OWNER.items() if field != missing_field}
     count_before = db.execute(COUNT_OWNERS).fetchone()[0]
 
     # Agir
     response = api.post("/owners", json=payload)
-    body = response.json()
+    body = ler_corpo(response)
+
     # Se a API criar o dono por engano, ele é apagado no fim
-    if isinstance(body, dict) and "id" in body:
+    if "id" in body:
         owners_to_delete.append(body["id"])
 
     # Verificar a resposta: 400, e o erro aponta só o campo que faltou
-    assert response.status_code == 400, f"POST /owners sem {missing_field} deveria responder 400, respondeu {response.status_code}"
+    assert response.status_code == 400, (
+        f"POST /owners sem {missing_field} deveria responder 400, respondeu {response.status_code}"
+    )
     errors = body.get("schemaValidationErrors") or []
     assert errors, "a resposta deveria listar os erros de validação"
-    assert {error["field"] for error in errors} == {missing_field}, (
-        f"o erro deveria apontar só {missing_field}, apontou {sorted({error['field'] for error in errors})}"
+    error_fields = {error["field"] for error in errors}
+    assert error_fields == {missing_field}, (
+        f"o erro deveria apontar só {missing_field}, apontou {sorted(error_fields)}"
     )
 
     # Verificar o banco: nenhum dono novo
     count_after = db.execute(COUNT_OWNERS).fetchone()[0]
-    assert count_after == count_before, f"o total de donos deveria continuar {count_before}, ficou {count_after}"
-
+    assert count_after == count_before, (
+        f"o total de donos deveria continuar {count_before}, ficou {count_after}"
+    )
 
 def test_criar_dono_com_telefone_de_10_digitos_grava_o_telefone(api, db, owners_to_delete):
-    """CT-API-OWNERS-03: telefone com exatamente 10 dígitos, o limite do contrato, é aceito e gravado igual."""
+    """CT_API_OWNERS_03: telefone com exatamente 10 dígitos, o limite do contrato, é aceito e gravado igual."""
     # Preparar: o dono padrão com o telefone no limite
     payload = {**OWNER, "telephone": "8199990002"}
     assert payload["telephone"].isdigit() and len(payload["telephone"]) == 10, "o telefone do teste deveria ter 10 dígitos"
@@ -96,7 +96,7 @@ def test_criar_dono_com_telefone_de_10_digitos_grava_o_telefone(api, db, owners_
     [pytest.param("819999000", id="9-digitos"), pytest.param("81999900021", id="11-digitos")],
 )
 def test_criar_dono_com_telefone_fora_do_limite_e_recusado_sem_gravar(api, db, owners_to_delete, telephone):
-    """CT-API-OWNERS-03: telefone com 9 ou 11 dígitos responde 400 apontando telephone e não grava dono."""
+    """CT_API_OWNERS_03: telefone com 9 ou 11 dígitos responde 400 apontando telephone e não grava dono."""
     # Preparar: o dono padrão com o telefone fora do limite, e o total de donos antes
     payload = {**OWNER, "telephone": telephone}
     assert telephone.isdigit() and len(telephone) != 10, "o telefone do teste deveria ter só dígitos, mas não 10"
@@ -131,7 +131,7 @@ def test_criar_dono_com_telefone_fora_do_limite_e_recusado_sem_gravar(api, db, o
     ],
 )
 def test_criar_dono_com_telefone_fora_do_formato_e_recusado_sem_gravar(api, db, owners_to_delete, telephone):
-    """CT-API-OWNERS-04: telefone que não é só dígitos, ou vazio, responde 400 apontando telephone e não grava dono."""
+    """CT_API_OWNERS_04: telefone que não é só dígitos, ou vazio, responde 400 apontando telephone e não grava dono."""
     # Preparar: o dono padrão com o telefone fora do formato, e o total de donos antes
     payload = {**OWNER, "telephone": telephone}
     assert not re.fullmatch(r"[0-9]{10}", telephone), "o telefone do teste não deveria ser um telefone válido"
@@ -166,7 +166,7 @@ def test_criar_dono_com_telefone_fora_do_formato_e_recusado_sem_gravar(api, db, 
     ],
 )
 def test_criar_dono_com_nome_sem_conteudo_e_recusado_sem_gravar(api, db, owners_to_delete, field, value):
-    """CT-API-OWNERS-05: nome ou sobrenome vazio ou só com espaços responde 400 apontando o campo e não grava dono."""
+    """CT_API_OWNERS_05: nome ou sobrenome vazio ou só com espaços responde 400 apontando o campo e não grava dono."""
     # Preparar: o dono padrão com o campo sem conteúdo, e o total de donos antes
     payload = {**OWNER, field: value}
     assert value.strip() == "", "o valor do teste deveria estar vazio ou ter só espaços"
@@ -193,7 +193,7 @@ def test_criar_dono_com_nome_sem_conteudo_e_recusado_sem_gravar(api, db, owners_
 
 @pytest.mark.parametrize("field", ["firstName", "lastName"])
 def test_criar_dono_com_nome_de_30_letras_grava_o_nome_inteiro(api, db, owners_to_delete, field):
-    """CT-API-OWNERS-06: nome ou sobrenome com 30 letras, o limite do contrato, é aceito e gravado inteiro."""
+    """CT_API_OWNERS_06: nome ou sobrenome com 30 letras, o limite do contrato, é aceito e gravado inteiro."""
     # Preparar: o dono padrão com o campo no limite
     payload = {**OWNER, field: "a" * 30}
     assert re.fullmatch(r"[a-z]{30}", payload[field]), "o valor do teste deveria ter 30 letras"
@@ -215,7 +215,7 @@ def test_criar_dono_com_nome_de_30_letras_grava_o_nome_inteiro(api, db, owners_t
 
 @pytest.mark.parametrize("field", ["firstName", "lastName"])
 def test_criar_dono_com_nome_de_31_letras_e_recusado_sem_gravar(api, db, owners_to_delete, field):
-    """CT-API-OWNERS-06: nome ou sobrenome com 31 letras, um acima do limite, responde 400 e não grava dono."""
+    """CT_API_OWNERS_06: nome ou sobrenome com 31 letras, um acima do limite, responde 400 e não grava dono."""
     # Preparar: o dono padrão com o campo acima do limite, e o total de donos antes
     payload = {**OWNER, field: "a" * 31}
     assert re.fullmatch(r"[a-z]{31}", payload[field]), "o valor do teste deveria ter 31 letras"
@@ -257,7 +257,7 @@ SELECT owner_id FROM pets WHERE id = %s;
 
 
 def test_atualizar_dono_com_dados_validos_grava_na_mesma_linha_e_mantem_o_pet(api, db, owner_with_pet):
-    """CT-API-OWNERS-07: atualizar um dono com dados válidos grava os novos valores na mesma linha,
+    """CT_API_OWNERS_07: atualizar um dono com dados válidos grava os novos valores na mesma linha,
     sem criar outro dono nem mexer no pet dele."""
     # Preparar: o dono e o pet vêm da fixture, gravados por SQL; aqui só o total de donos antes
     owner_id = owner_with_pet["owner_id"]
@@ -288,7 +288,7 @@ def test_atualizar_dono_com_dados_validos_grava_na_mesma_linha_e_mantem_o_pet(ap
     [pytest.param("abc", id="letras"), pytest.param("81999900021", id="11-digitos")],
 )
 def test_atualizar_dono_com_telefone_invalido_e_recusado_sem_mudar_a_linha(api, db, owner_with_pet, telephone):
-    """CT-API-OWNERS-08: atualizar um dono com telefone inválido responde 400 e deixa a linha como estava,
+    """CT_API_OWNERS_08: atualizar um dono com telefone inválido responde 400 e deixa a linha como estava,
     sem gravar nem os outros campos do corpo."""
     # Preparar: o dono vem da fixture; a linha de antes, lida do banco, é o valor esperado
     owner_id = owner_with_pet["owner_id"]
@@ -313,7 +313,7 @@ def test_atualizar_dono_com_telefone_invalido_e_recusado_sem_mudar_a_linha(api, 
 
 
 def test_apagar_dono_sem_pets_remove_a_linha(api, db, prepared_owner):
-    """CT-API-OWNERS-09: apagar um dono sem pets responde 204 e remove só a linha dele."""
+    """CT_API_OWNERS_09: apagar um dono sem pets responde 204 e remove só a linha dele."""
     # Preparar: o dono vem da fixture, gravado por SQL; aqui só o total de donos antes
     owner_id = prepared_owner
     count_before = db.execute(COUNT_OWNERS).fetchone()[0]
@@ -332,7 +332,7 @@ def test_apagar_dono_sem_pets_remove_a_linha(api, db, prepared_owner):
 
 
 def test_apagar_dono_com_pet_apaga_junto_o_pet_e_a_visita(api, db, owner_with_pet_and_visit):
-    """CT-API-OWNERS-10: apagar um dono que tem pet responde 204 e remove junto o pet e a visita dele,
+    """CT_API_OWNERS_10: apagar um dono que tem pet responde 204 e remove junto o pet e a visita dele,
     exatamente um registro de cada."""
     # Preparar: dono, pet e visita vêm da fixture, gravados por SQL; aqui só os totais antes
     owner_id = owner_with_pet_and_visit["owner_id"]
@@ -363,7 +363,7 @@ def test_apagar_dono_com_pet_apaga_junto_o_pet_e_a_visita(api, db, owner_with_pe
 
 
 def test_consultar_dono_inexistente_responde_404(api, db):
-    """CT-API-OWNERS-11: consultar um id numérico que não existe responde 404."""
+    """CT_API_OWNERS_11: consultar um id numérico que não existe responde 404."""
     # Preparar: um id que não existe, lido do banco na hora (o maior id + 1)
     missing_id = db.execute(SELECT_MAX_OWNER_ID).fetchone()[0] + 1
     assert db.execute(SELECT_OWNER_BY_ID, (missing_id,)).fetchone() is None, f"o id {missing_id} não deveria existir"
@@ -385,7 +385,7 @@ SELECT id FROM owners WHERE last_name LIKE %s;
 
 
 def test_buscar_donos_por_sobrenome_devolve_os_que_comecam_com_o_termo(api, db, owner_factory):
-    """CT-API-OWNERS-12: a busca por sobrenome devolve exatamente os donos do banco cujo sobrenome começa
+    """CT_API_OWNERS_12: a busca por sobrenome devolve exatamente os donos do banco cujo sobrenome começa
     com o termo, e não os que só o contêm no meio."""
     # Preparar: dois donos com o prefixo único e um que só o contém no meio, gravados por SQL
     prefix = "Zylber"
@@ -408,7 +408,7 @@ def test_buscar_donos_por_sobrenome_devolve_os_que_comecam_com_o_termo(api, db, 
 
 
 def test_criar_dono_com_id_de_outro_dono_no_corpo_nao_sobrescreve_o_outro(api, db, prepared_owner, owners_to_delete):
-    """CT-API-OWNERS-13: o id de um dono existente, enviado no corpo do POST, é ignorado: o banco gera outro
+    """CT_API_OWNERS_13: o id de um dono existente, enviado no corpo do POST, é ignorado: o banco gera outro
     id e o dono existente fica intacto."""
     # Preparar: o dono A vem da fixture; a linha dele, lida do banco, é o valor esperado depois
     existing_id = prepared_owner
@@ -434,7 +434,7 @@ def test_criar_dono_com_id_de_outro_dono_no_corpo_nao_sobrescreve_o_outro(api, d
 
 
 def test_criar_dono_com_id_inexistente_no_corpo_ignora_o_id(api, db, owners_to_delete):
-    """CT-API-OWNERS-13: um id que não existe, enviado no corpo do POST, é ignorado: o banco gera outro id e
+    """CT_API_OWNERS_13: um id que não existe, enviado no corpo do POST, é ignorado: o banco gera outro id e
     nenhuma linha fica com o id enviado."""
     # Preparar: um id longe do maior id, para o banco não gerar justamente esse número
     sent_id = db.execute(SELECT_MAX_OWNER_ID).fetchone()[0] + 1000
@@ -460,7 +460,7 @@ def test_criar_dono_com_id_inexistente_no_corpo_ignora_o_id(api, db, owners_to_d
 
 @pytest.mark.parametrize("field", ["firstName", "lastName"])
 def test_criar_dono_com_digito_no_nome_e_recusado_sem_gravar(api, db, owners_to_delete, field):
-    """CT-API-OWNERS-14: nome ou sobrenome com dígito, com tamanho válido, responde 400 apontando o campo e
+    """CT_API_OWNERS_14: nome ou sobrenome com dígito, com tamanho válido, responde 400 apontando o campo e
     não grava dono."""
     # Preparar: o dono padrão com o dígito no campo, e o total de donos antes
     payload = {**OWNER, field: "Ana2"}
@@ -490,7 +490,7 @@ def test_criar_dono_com_digito_no_nome_e_recusado_sem_gravar(api, db, owners_to_
 
 @pytest.mark.parametrize("field", ["firstName", "lastName"])
 def test_criar_dono_com_nome_de_1_letra_grava_o_nome(api, db, owners_to_delete, field):
-    """CT-API-OWNERS-15: nome ou sobrenome com 1 letra, o menor tamanho do contrato, é aceito e gravado igual."""
+    """CT_API_OWNERS_15: nome ou sobrenome com 1 letra, o menor tamanho do contrato, é aceito e gravado igual."""
     # Preparar: o dono padrão com o campo no menor tamanho
     payload = {**OWNER, field: "A"}
     assert re.fullmatch(r"[A-Za-z]", payload[field]), "o valor do teste deveria ter exatamente 1 letra"
@@ -508,3 +508,19 @@ def test_criar_dono_com_nome_de_1_letra_grava_o_nome(api, db, owners_to_delete, 
     row = db.execute(SELECT_OWNER_BY_ID, (body["id"],)).fetchone()
     expected = (payload["firstName"], payload["lastName"], payload["address"], payload["city"], payload["telephone"])
     assert row == expected, f"a linha gravada deveria ser {expected}, é {row}"
+
+# steps/test_owners_steps.py
+from pytest_bdd import given, parsers
+
+@given(
+    parsers.parse('o dono padrão com firstName "{first_name}" e lastName "{last_name}"'),
+    target_fixture="dono",
+)
+def dono_padrao_com_nomes(first_name, last_name, resolver):
+    return {
+        "firstName": resolver(first_name),
+        "lastName": resolver(last_name),
+        "address": "Rua das Flores, 110",
+        "city": "Recife",
+        "telephone": "8199988877",
+    }

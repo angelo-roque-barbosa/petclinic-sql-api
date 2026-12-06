@@ -1,4 +1,4 @@
-# language - pt
+# language: pt
 @api @owners
 Funcionalidade: Gerenciamento de donos via API
   Para garantir a integridade dos dados de donos
@@ -53,7 +53,7 @@ Funcionalidade: Gerenciamento de donos via API
     E o total de donos no banco deve continuar o mesmo
 
     Exemplos:
-      | telefone   | motivo                       |
+      | telephone   | motivo                       |
       | abc        | só letras                    |
       | 60855510ab | 10 caracteres com letras     |
       | 608 555 10 | 10 caracteres com espaços    |
@@ -79,7 +79,7 @@ Funcionalidade: Gerenciamento de donos via API
     Dado o total de donos cadastrados no banco
     E o dono padrão com os campos "<firstName>" e "<lastName>" com 30 caracteres
     Quando enviar o POST para "/api/owners"
-    Então a resposta deve ser status 200
+    Então a resposta deve ser status 201
     E o total de donos deve aumentar 1 no banco
     E o dono cadastrado deve ter "<firstName>" e "<lastName>"
   
@@ -104,19 +104,19 @@ Esquema do Cenário: Nome ou sobrenome com 31 caracteres
 @CT_API_OWNERS_07 @atualizacao @positiva @alta
 Cenário: Atualizar dono com dados válidos sem criar novo dono nem alterar pet
   Dado que existe um dono cadastrado com seu pet
-  | firstName | lastName | address         | telephone |
-  | Clara     | Lima     | Rua do Sol, 30  | 819999888 |
+  | firstName | lastName | address         | City   | telephone  |
+  | Clara     | Lima     | Rua do Sol, 30  | Recife | 8199998888 |
   E a quantidade de donos no banco foi registrada
   Quando enviar PUT para "/api/owners/{id}" com os novos valores
-  | firstName | lastName | address              | telephone  |
-  | Maria     | Souza    | Rua das Flores, 99   | 8199998888 |
-  Então a resposta deve ser 2xx
+  | firstName | lastName | address              | city   | telephone  |
+  | Maria     | Souza    | Rua das Flores, 99   | Recife | 8199998888 |
+  Então a resposta deve ser 204
   E a linha do dono com o mesmo id deve ter conter os novos valores
   E a quantidade total de donos no banco de dados deve permanecer a mesma
   E o pet deve continuar vinculado ao mesmo dono
 
 @CT_API_OWNERS_08 @negativa @media
-Cenário: Atualizar dono com telefone invalido
+Esquema do Cenário: Atualizar dono com telefone invalido
   Dado que existe um dono cadastrado com seu pet
   E que os dados atuais do dono foram registrados
   Quando enviar PUT para "/api/owners/{id}" com o novo valor do campo "<telephone>"
@@ -138,7 +138,7 @@ Cenário: Apagar dono sem pet
 @CT_API_OWNERS_10 @exclusao @positiva @alta
 Cenário: Apagar dono remove junto pet e visita dele
   Dado que existe um dono cadastrado com pet e visita
-  Quando enviar DELETE para "/api/owner/{id}"
+  Quando enviar DELETE para "/api/owners/{id}"
   Então a responde deve ser 200
   E GET ao dono responde 404
   E GET ao pet responde 404
@@ -154,7 +154,7 @@ Cenário: GET para id numérico não existente responde 404
 @CT_API_OWNERS_12 @consulta @positiva @media
 Cenário: GET devolve exatamente os donos do banco cujo sobrenome começa com o termo
   Dado que existem donos cadastrados com os sobrenomes "Quixadaum" e "Quixadadois"
-  E exite um dono cadastrado com o sobrenome "Outrosobrenome"
+  E exite um dono cadastrado com o sobrenome "outrosobrenome"
   Quando enviar GET para "/api/owners?lastName=<Quixada>"
   Então a resposta deve ser 200
   E os ids retornados devem ser exatamente os dos donos "Quixadaum" e "Quixadadois"
@@ -165,8 +165,8 @@ Cenário: GET devolve exatamente os donos do banco cujo sobrenome começa com o 
 Cenário: Enviar POST com id de dono existente não sobrescreve o dono cadastrado
   Dado que existe dono cadastrado com id "01"
   Quando enviar POST para "/api/owners" com os dados
-  | firstName | lastName | address             | telephone  | id |
-  | Jão       | Souza    | Rua das Flores, 110 | 8199988877 | 01 |
+  | firstName | lastName | address             | city   | telephone  | id |
+  | Jão       | Souza    | Rua das Flores, 110 | Recife | 8199988877 | 1  |
   Então a resposta deve ser 201
   E o id devolvido deve ser diferente de "01"
   E o GET do id devolvido deve responder 200 com os dados enviados
@@ -175,8 +175,8 @@ Cenário: Enviar POST com id de dono existente não sobrescreve o dono cadastrad
 @CT_API_OWNERS_14 @criacao @negativa @media
 Cenário: API deve recusar POST com nome e sobrenome com caracteres numéricos
   Quando enviar POST para "/api/owners" com os dados
-  | firstName | lastName | address             | telephone  |
-  | Jão2      | Souza3   | Rua das Flores, 110 | 8199988877 |
+  | firstName | lastName | address             | city   | telephone  |
+  | Jão2      | Souza3   | Rua das Flores, 110 | Recife | 8199988877 |
   Então a resposta deve ser 400
   E o corpo da resposta deve indicar os campos "<firstName>" e "<lastName>" inválidos
   E o dono com nome "Jão2" e sobrenome "Souza3" não deve estar no banco
@@ -184,8 +184,8 @@ Cenário: API deve recusar POST com nome e sobrenome com caracteres numéricos
 @CT_API_OWNERS_15 @criacao @positiva @media
 Cenário: Cadastrar dono com nome e sobrenome com valor limite mínimo 
   Quando envia POST para "/api/owners" com os dados
-  | firstName | lastName | address             | telephone  |
-  | A         | A        | Rua das Flores, 110 | 8199988877 |
+  | firstName | lastName | address             | city   | telephone  |
+  | A         | A        | Rua das Flores, 110 | Recife | 8199988877 |
   Então a resposta deve ser 201
   E GET do id devolvido responde dono com os dados cadastrados nome "A" e sobrenome "A"
 
