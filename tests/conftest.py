@@ -109,8 +109,7 @@ def owners_to_delete(api):
         response = api.delete(f"/owners/{owner_id}")
         assert response.status_code in (204, 404), (
             f"limpeza: DELETE /owners/{owner_id} respondeu {response.status_code}"
-        )
-        
+        )     
 # Consultas usadas por mais de um arquivo de teste.
 
 # Pergunta: qual é a linha de `owners` com o id que a API devolveu no POST?
@@ -119,7 +118,6 @@ def owners_to_delete(api):
 SELECT_OWNER_BY_ID = """ 
 SELECT first_name, last_name, address, city, telephone FROM owners WHERE id = %s;
   """
-
 # Pergunta: quantas linhas existem hoje na tabela `pets`?
 # Devolve uma linha só, com um único valor: o total de pets.
 COUNT_PETS = """
@@ -150,7 +148,6 @@ SELECT pet_id FROM visits WHERE id = %s;
 COUNT_VET_SPECIALTIES = """
 SELECT COUNT(*) FROM vet_specialties;
 """
-
 
 # Dados que a fixture owner_with_pet grava direto no banco. São do próprio teste: nenhum vem do seed,
 # então a limpeza não mexe em dado do populateDB.sql.
@@ -275,7 +272,6 @@ RETURNING id;
 DELETE_VISIT = """
 DELETE FROM visits WHERE id = %s;
 """
-
 
 @pytest.fixture
 def prepared_owner(db):
@@ -483,8 +479,6 @@ def pet_with_two_visits(db, owner_with_pet_and_visit):
     ).fetchone()[0]
     yield created
     db.execute(DELETE_VISIT, (created["second_visit_id"],))
-
-import pytest
 
 @pytest.fixture
 def ler_corpo():

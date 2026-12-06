@@ -1,0 +1,126 @@
+import pytest
+from pytest_bdd import scenarios, given, when, then, parsers
+
+# Caminho relativo a bdd_features_base_dir (tests/bdd/features), definido no pytest.ini.
+scenarios("pets.feature")
+
+# Consulta usada só por este arquivo.
+SELECT_PET_BY_OWNER_AND_NAME = """
+SELECT p.id, p.name, p.birth_date, t.name
+FROM pets p JOIN types t ON t.id = p.type_id
+WHERE p.owner_id = %s AND p.name = %s;
+"""
+
+
+@pytest.fixture
+def contexto():
+    """Passa dados entre os steps do mesmo cenário."""
+    return {}
+
+
+# ---------------------------------------------------------------------------
+# Funções auxiliares
+# ---------------------------------------------------------------------------
+
+def _enviar_pet(api, pets_to_delete, ler_corpo, contexto, caminho, corpo):
+    """Envia o POST do pet, guarda o enviado e a resposta e registra o pet criado para a limpeza."""
+    contexto["enviado"] = corpo
+    resposta = api.post(caminho.format(ownerId=contexto["owner_id"]), json=corpo)
+    contexto["resposta"] = resposta
+    pet_id = ler_corpo(resposta).get("id")
+    if pet_id is not None:
+        pets_to_delete.append(pet_id)   # limpeza por SQL no fim do teste
+
+
+def _pet_padrao(contexto):
+    return {
+        "name": "Meg",
+        "birthDate": "2020-05-10",
+        "type": {"id": contexto["type_id"], "name": "chinchila"},  # igual a PREPARED_PET_TYPE_NAME
+    }
+
+# O Gherkin não guarda valor vazio nem só espaços numa célula; por isso o .feature usa um nome
+# e o Python traduz para o valor real.
+NOMES_ESPECIAIS = {"vazio": "", "três espaços": "   "}
+
+# ---------------------------------------------------------------------------
+# Given
+# ---------------------------------------------------------------------------
+
+@given("que existe um dono válido cadastrado")
+def dono_valido(prepared_owner, pets_to_delete, contexto):
+    # Pedir pets_to_delete aqui garante que o pet seja apagado ANTES do dono.
+    contexto["owner_id"] = prepared_owner
+
+
+@given("que existe um dono sem pets e um tipo de pet")
+def dono_e_tipo(prepared_owner, prepared_pet_type, pets_to_delete, contexto):
+    contexto["owner_id"] = prepared_owner
+    contexto["type_id"] = prepared_pet_type
+
+
+# ---------------------------------------------------------------------------
+# When
+# ---------------------------------------------------------------------------
+
+@when(parsers.parse('enviar POST para "{caminho}" com o pet padrão com o nome "{descricao}"'))
+def post_com_nome(api, pets_to_delete, ler_corpo, contexto, caminho, descricao):
+    corpo = _pet_padrao(contexto)
+    corpo["name"] = NOMES_ESPECIAIS[descricao]
+    _enviar_pet(api, pets_to_delete, ler_corpo, contexto, caminho, corpo)
+    
+@when(parsers.parse('enviar POST para "{caminho}" com os dados:'))
+def post_pet(api, pets_to_delete, ler_corpo, contexto, caminho, datatable):
+    cabecalho, linha = datatable[0], datatable[1]
+    dados = dict(zip(cabecalho, linha))
+    corpo = {
+        "name": dados["name"],
+        "birthDate": dados["birthDate"],
+        "type": {"id": int(dados["typeId"]), "name": dados["typeName"]},
+    }
+    _enviar_pet(api, pets_to_delete, ler_corpo, contexto, caminho, corpo)
+
+
+@when(parsers.parse('enviar POST para "{caminho}" com o pet padrão sem o campo "{campo}"'))
+def post_sem_campo(api, pets_to_delete, ler_corpo, contexto, caminho, campo):
+    corpo = _pet_padrao(contexto)
+    corpo.pop(campo)
+    _enviar_pet(api, pets_to_delete, ler_corpo, contexto, caminho, corpo)
+
+
+# ---------------------------------------------------------------------------
+# Then
+# ---------------------------------------------------------------------------
+
+@then(parsers.parse("deve responder {status:d}"))
+def checa_status(contexto, status):
+    resposta = contexto["resposta"]
+    assert resposta.status_code == status, resposta.text
+
+
+@then(parsers.parse(
+    'o corpo da resposta deve conter o nome "{nome}", a data de nascimento "{data}" e o tipo "{tipo}"'
+))
+def checa_corpo(contexto, ler_corpo, nome, data, tipo):
+    corpo = ler_corpo(contexto["resposta"])
+    assert corpo["name"] == nome
+    assert corpo["birthDate"] == data
+    assert corpo["type"]["name"] == tipo
+
+
+@then(parsers.parse('o pet "{nome}" deve estar gravado no banco para esse dono'))
+def pet_no_banco(db, contexto, nome):
+    linha = db.execute(SELECT_PET_BY_OWNER_AND_NAME, (contexto["owner_id"], nome)).fetchone()
+    assert linha is not None, f"Pet {nome} não encontrado no banco"
+    _, nome_db, nascimento, tipo = linha
+    enviado = contexto["enviado"]
+    assert str(nascimento) == enviado["birthDate"]
+    assert tipo == enviado["type"]["name"]
+
+
+@then("o dono não deve ter pets no banco")
+def dono_sem_pets(db, contexto):
+    total = db.execute(
+        "SELECT COUNT(*) FROM pets WHERE owner_id = %s;", (contexto["owner_id"],)
+    ).fetchone()[0]
+    assert total == 0

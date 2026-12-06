@@ -1,0 +1,36 @@
+# language: pt
+@api @pets
+Funcionalidade: Gerenciamento de pets via API
+  Como consumidor de API
+  Quero que cadastro, atualização e exclusão gravem no banco exatamente o esperado
+  Para garantir a integridade dos pets dos donos
+
+@CT_API_PETS_01 @positiva @criacao @alta
+Cenário: Criar pet com dono válido
+  Dado que existe um dono válido cadastrado
+  Quando enviar POST para "/owners/{ownerId}/pets" com os dados:
+    | name | birthDate  | typeId | typeName |
+    | Meg  | 2008-12-12 | 2      | dog      |
+  Então deve responder 201
+  E o corpo da resposta deve conter o nome "Meg", a data de nascimento "2008-12-12" e o tipo "dog"
+  E o pet "Meg" deve estar gravado no banco para esse dono
+
+  @CT_API_PETS_02 @negativa @criacao @alta
+  Esquema do Cenário: Criar pet sem os campos obrigatórios
+    Dado que existe um dono sem pets e um tipo de pet
+    Quando enviar POST para "/owners/{ownerId}/pets" com o pet padrão sem o campo "<campo>"
+    Então deve responder 400
+    E o dono não deve ter pets no banco
+
+    Exemplos:
+      | campo     |
+      | name      |
+      | birthDate |
+      | type      |
+
+  @CT_API_PETS_03a @negativa @criacao @média
+  Cenário: Criar pet com nome vazio
+    Dado que existe um dono sem pets e um tipo de pet
+    Quando enviar POST para "/owners/{ownerId}/pets" com o pet padrão com o nome "vazio"
+    Então deve responder 400
+    E o dono não deve ter pets no banco
