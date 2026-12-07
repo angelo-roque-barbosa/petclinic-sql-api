@@ -95,4 +95,12 @@ Cenário: Criar pet com dono válido
     Dado que existe um dono válido com um pet no banco
     Quando enviar PUT para "/owners/{ownerId}/pets/{petId}" com um dono inexistente e os dados do pet
     Então deve responder 404
-    E a linha do pet deve continuar a mesma de antes 
+    E a linha do pet deve continuar a mesma de antes
+
+  @CT_API_PETS_12 @positiva @media
+  Cenário: Apagar pet sem visitas
+    Dado que existe um dono válido com um pet no banco
+    Quando enviar DELETE para "/pets/{petId}"
+    Então deve responder 204
+    E o pet não deve existir no banco
+    E o dono deve continuar como antes no banco

@@ -18,6 +18,7 @@ SELECT id, name, birth_date, type_id, owner_id FROM pets WHERE id = %s;
 SELECT_TYPE_NAME = "SELECT name FROM types WHERE id = %s;"
 SELECT_MAX_OWNER_ID = "SELECT MAX(id) FROM owners;"
 
+SELECT_OWNER_ROW = "SELECT * FROM owners WHERE id = %s;"
 
 @pytest.fixture
 def contexto():
@@ -102,6 +103,13 @@ def dono_com_pet(db, owner_with_pet, contexto):
     # A linha de antes é lida do banco e é o valor esperado no fim.
     contexto["linha_antes"] = db.execute(SELECT_PET_ROW, (contexto["pet_id"],)).fetchone()
 
+@given("que existe um dono válido com um pet no banco")
+def dono_com_pet(db, owner_with_pet, contexto):
+    contexto["owner_id"] = owner_with_pet["owner_id"]
+    contexto["pet_id"] = owner_with_pet["pet_id"]
+    contexto["linha_antes"] = db.execute(SELECT_PET_ROW, (contexto["pet_id"],)).fetchone()
+    contexto["dono_antes"] = db.execute(SELECT_OWNER_ROW, (contexto["owner_id"],)).fetchone()   # novo    
+
 # ---------------------------------------------------------------------------
 # When
 # ---------------------------------------------------------------------------
@@ -178,6 +186,13 @@ def put_dono_inexistente(api, db, contexto, caminho):
     contexto["resposta"] = api.put(
         caminho.format(ownerId=dono_inexistente, petId=contexto["pet_id"]), json=corpo
     )
+
+@when(parsers.parse('enviar DELETE para "{caminho}"'))
+def apaga_pet(api, contexto, caminho):
+    # {ownerId} sobra na URL deste caso, e o format ignora o que não é usado.
+    contexto["resposta"] = api.delete(
+        caminho.format(ownerId=contexto["owner_id"], petId=contexto["pet_id"])
+    )
 # ---------------------------------------------------------------------------
 # Then
 # ---------------------------------------------------------------------------
@@ -241,3 +256,14 @@ def linha_igual_a_de_antes(db, contexto):
     depois = db.execute(SELECT_PET_ROW, (contexto["pet_id"],)).fetchone()
     assert depois == contexto["linha_antes"], f"antes={contexto['linha_antes']} depois={depois}"
 
+@then("o pet não deve existir no banco")
+def pet_nao_existe(db, contexto):
+    linha = db.execute("SELECT 1 FROM pets WHERE id = %s;", (contexto["pet_id"],)).fetchone()
+    assert linha is None, f"Pet {contexto['pet_id']} ainda existe"
+
+
+@then("o dono deve continuar como antes no banco")
+def dono_continua_igual(db, contexto):
+    depois = db.execute(SELECT_OWNER_ROW, (contexto["owner_id"],)).fetchone()
+    assert depois == contexto["dono_antes"], f"antes={contexto['dono_antes']} depois={depois}"
+    
