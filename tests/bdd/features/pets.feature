@@ -28,9 +28,25 @@ Cenário: Criar pet com dono válido
       | birthDate |
       | type      |
 
-  @CT_API_PETS_03a @negativa @criacao @média
+  @CT_API_PETS_03 @negativa @criacao @média
   Cenário: Criar pet com nome vazio
     Dado que existe um dono sem pets e um tipo de pet
     Quando enviar POST para "/owners/{ownerId}/pets" com o pet padrão com o nome "vazio"
+    Então deve responder 400
+    E o dono não deve ter pets no banco
+
+  # Nome de pet só com espaços é aceito pela API registrado no BUGS.md como BUG-06
+
+    @CT_API_PETS_04a @positiva @baixa
+  Cenário: Criar pet com nome com 30 caracteres
+    Dado que existe um dono sem pets e um tipo de pet
+    Quando enviar POST para "/owners/{ownerId}/pets" com o pet padrão com o nome "abcdefghijklmnopqrstuvwxyzabcd"
+    Então deve responder 201
+    E o dono deve ter um pet com o mesmo nome cadastrado no banco
+
+  @CT_API_PETS_04b @negativa @baixa
+  Cenário: Criar pet com nome com 31 caracteres
+    Dado que existe um dono sem pets e um tipo de pet
+    Quando enviar POST para "/owners/{ownerId}/pets" com o pet padrão com o nome "abcdefghijklmnopqrstuvwxyzabcde"
     Então deve responder 400
     E o dono não deve ter pets no banco

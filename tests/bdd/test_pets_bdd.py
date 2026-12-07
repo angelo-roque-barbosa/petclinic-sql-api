@@ -87,6 +87,12 @@ def post_sem_campo(api, pets_to_delete, ler_corpo, contexto, caminho, campo):
     corpo.pop(campo)
     _enviar_pet(api, pets_to_delete, ler_corpo, contexto, caminho, corpo)
 
+@when(parsers.parse('enviar POST para "{caminho}" com o pet padrão com o nome "{descricao}"'))
+def post_com_nome(api, pets_to_delete, ler_corpo, contexto, caminho, descricao):
+    corpo = _pet_padrao(contexto)
+    corpo["name"] = NOMES_ESPECIAIS.get(descricao, descricao)
+    _enviar_pet(api, pets_to_delete, ler_corpo, contexto, caminho, corpo)    
+
 
 # ---------------------------------------------------------------------------
 # Then
@@ -124,3 +130,9 @@ def dono_sem_pets(db, contexto):
         "SELECT COUNT(*) FROM pets WHERE owner_id = %s;", (contexto["owner_id"],)
     ).fetchone()[0]
     assert total == 0
+
+@then("o dono deve ter um pet com o mesmo nome cadastrado no banco")
+def pet_com_mesmo_nome_no_banco(db, contexto):
+    nome = contexto["enviado"]["name"]
+    linha = db.execute(SELECT_PET_BY_OWNER_AND_NAME, (contexto["owner_id"], nome)).fetchone()
+    assert linha is not None, f"Pet {nome!r} não encontrado no banco"    
