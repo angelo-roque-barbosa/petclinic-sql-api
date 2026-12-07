@@ -88,3 +88,11 @@ Cenário: Criar pet com dono válido
     Então deve responder 400 ou 404
     E o dono não deve ter pets no banco
     
+  # CT_API_PETS_10: API grava novos valores e mantém o dono. (BUG-10) o dono da URL não é conferido em alterar pet e nem em criar visitas, registrado em BUGS.md
+
+  @CT_API_PETS_11 @negativa @media
+  Cenário: Mover pet para dono inexistente
+    Dado que existe um dono válido com um pet no banco
+    Quando enviar PUT para "/owners/{ownerId}/pets/{petId}" com um dono inexistente e os dados do pet
+    Então deve responder 404
+    E a linha do pet deve continuar a mesma de antes 

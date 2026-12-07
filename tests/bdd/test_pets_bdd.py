@@ -12,6 +12,11 @@ SELECT p.id, p.name, p.birth_date, t.name
 FROM pets p JOIN types t ON t.id = p.type_id
 WHERE p.owner_id = %s AND p.name = %s;
 """
+SELECT_PET_ROW = """
+SELECT id, name, birth_date, type_id, owner_id FROM pets WHERE id = %s;
+"""
+SELECT_TYPE_NAME = "SELECT name FROM types WHERE id = %s;"
+SELECT_MAX_OWNER_ID = "SELECT MAX(id) FROM owners;"
 
 
 @pytest.fixture
@@ -90,6 +95,12 @@ def dono_e_tipo(prepared_owner, prepared_pet_type, pets_to_delete, contexto):
     contexto["owner_id"] = prepared_owner
     contexto["type_id"] = prepared_pet_type
 
+@given("que existe um dono válido com um pet no banco")
+def dono_com_pet(db, owner_with_pet, contexto):
+    contexto["owner_id"] = owner_with_pet["owner_id"]
+    contexto["pet_id"] = owner_with_pet["pet_id"]
+    # A linha de antes é lida do banco e é o valor esperado no fim.
+    contexto["linha_antes"] = db.execute(SELECT_PET_ROW, (contexto["pet_id"],)).fetchone()
 
 # ---------------------------------------------------------------------------
 # When
@@ -145,6 +156,28 @@ def post_com_tipo(api, db, pets_to_delete, ler_corpo, contexto, caminho, tipo):
     }
     _enviar_pet(api, pets_to_delete, ler_corpo, contexto, caminho, corpo)
 
+@when(parsers.parse('enviar PUT para "{caminho}" com um dono inexistente e os dados do pet'))
+def put_dono_inexistente(api, db, contexto, caminho):
+    dono_inexistente = db.execute(SELECT_MAX_OWNER_ID).fetchone()[0] + 1   # <- definida aqui
+    ...
+    contexto["resposta"] = api.put(
+        caminho.format(ownerId=dono_inexistente, petId=contexto["pet_id"]), json=corpo   # <- usada aqui
+    )
+
+@when(parsers.parse('enviar PUT para "{caminho}" com um dono inexistente e os dados do pet'))
+def put_dono_inexistente(api, db, contexto, caminho):
+    dono_inexistente = db.execute(SELECT_MAX_OWNER_ID).fetchone()[0] + 1
+    _, nome, nascimento, type_id, _ = contexto["linha_antes"]
+    nome_tipo = db.execute(SELECT_TYPE_NAME, (type_id,)).fetchone()[0]
+    corpo = {
+        "name": nome,
+        "birthDate": nascimento.isoformat(),
+        "type": {"id": type_id, "name": nome_tipo},
+    }
+    contexto["enviado"] = corpo
+    contexto["resposta"] = api.put(
+        caminho.format(ownerId=dono_inexistente, petId=contexto["pet_id"]), json=corpo
+    )
 # ---------------------------------------------------------------------------
 # Then
 # ---------------------------------------------------------------------------
@@ -203,4 +236,8 @@ def checa_erro_do_cliente(contexto):
     # Um 500 aqui indica que a validação ficou para o banco.
     assert resposta.status_code in (400, 404), resposta.text
 
+@then("a linha do pet deve continuar a mesma de antes")
+def linha_igual_a_de_antes(db, contexto):
+    depois = db.execute(SELECT_PET_ROW, (contexto["pet_id"],)).fetchone()
+    assert depois == contexto["linha_antes"], f"antes={contexto['linha_antes']} depois={depois}"
 
