@@ -131,6 +131,20 @@ def post_com_data(api, pets_to_delete, ler_corpo, contexto, caminho, data):
     corpo["birthDate"] = _resolver_data(data)
     _enviar_pet(api, pets_to_delete, ler_corpo, contexto, caminho, corpo)
 
+@when(parsers.parse('enviar POST para "{caminho}" com o pet padrão com tipo "{tipo}"'))
+def post_com_tipo(api, db, pets_to_delete, ler_corpo, contexto, caminho, tipo):
+    if tipo == "maxIdType+1":
+        # Id que não existe: o maior id de types + 1, lido do banco na hora.
+        tipo_id = db.execute("SELECT MAX(id) FROM types;").fetchone()[0] + 1
+    else:
+        tipo_id = int(tipo)
+    corpo = {
+        "name": "Meg",
+        "birthDate": "2020-05-10",
+        "type": {"id": tipo_id, "name": "tipoInexistente"},
+    }
+    _enviar_pet(api, pets_to_delete, ler_corpo, contexto, caminho, corpo)
+
 # ---------------------------------------------------------------------------
 # Then
 # ---------------------------------------------------------------------------
@@ -182,3 +196,11 @@ def pet_com_data_no_banco(db, contexto):
     ).fetchone()
     assert linha is not None, f"Pet {enviado['name']!r} não encontrado no banco"
     assert str(linha[2]) == enviado["birthDate"]
+
+@then("deve responder 400 ou 404")
+def checa_erro_do_cliente(contexto):
+    resposta = contexto["resposta"]
+    # Um 500 aqui indica que a validação ficou para o banco.
+    assert resposta.status_code in (400, 404), resposta.text
+
+

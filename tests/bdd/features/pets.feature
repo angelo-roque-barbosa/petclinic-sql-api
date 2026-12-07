@@ -28,7 +28,7 @@ Cenário: Criar pet com dono válido
       | birthDate |
       | type      |
 
-  @CT_API_PETS_03 @negativa @criacao @média
+  @CT_API_PETS_03 @negativa @criacao @media
   Cenário: Criar pet com nome vazio
     Dado que existe um dono sem pets e um tipo de pet
     Quando enviar POST para "/owners/{ownerId}/pets" com o pet padrão com o nome "vazio"
@@ -37,7 +37,7 @@ Cenário: Criar pet com dono válido
 
   # Nome de pet só com espaços é aceito pela API registrado no BUGS.md como BUG-06
 
-    @CT_API_PETS_04a @positiva @baixa
+  @CT_API_PETS_04a @positiva @baixa
   Cenário: Criar pet com nome com 30 caracteres
     Dado que existe um dono sem pets e um tipo de pet
     Quando enviar POST para "/owners/{ownerId}/pets" com o pet padrão com o nome "abcdefghijklmnopqrstuvwxyzabcd"
@@ -65,7 +65,7 @@ Cenário: Criar pet com dono válido
     Então deve responder 400
     E o dono não deve ter pets no banco
   
-    @CT_API_PETS_06a @positiva @baixa
+  @CT_API_PETS_06a @positiva @baixa
   Cenário: Criar pet com data de nascimento de exatamente 50 anos atrás
     Dado que existe um dono sem pets e um tipo de pet
     Quando enviar POST para "/owners/{ownerId}/pets" com o pet padrão com a data de nascimento "50anosAtrás"
@@ -77,5 +77,14 @@ Cenário: Criar pet com dono válido
     Dado que existe um dono sem pets e um tipo de pet
     Quando enviar POST para "/owners/{ownerId}/pets" com o pet padrão com a data de nascimento "50anosE1diaAtrás"
     Então deve responder 400
+    E o dono não deve ter pets no banco
+
+  # CT_API_PETS_07: data inexistente ou fora do formato responde 500 (BUG-08), registrado no BUGS.md
+
+  @CT_API_PETS_09 @negativa @media
+  Cenário: Criar pet com tipo inexistente
+    Dado que existe um dono válido cadastrado
+    Quando enviar POST para "/owners/{ownerId}/pets" com o pet padrão com tipo "maxIdType+1"
+    Então deve responder 400 ou 404
     E o dono não deve ter pets no banco
     
