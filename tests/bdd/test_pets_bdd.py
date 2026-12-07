@@ -1,6 +1,8 @@
 import pytest
 from pytest_bdd import scenarios, given, when, then, parsers
 
+from datetime import datetime, timedelta, timezone
+
 # Caminho relativo a bdd_features_base_dir (tests/bdd/features), definido no pytest.ini.
 scenarios("pets.feature")
 
@@ -43,6 +45,22 @@ def _pet_padrao(contexto):
 # e o Python traduz para o valor real.
 NOMES_ESPECIAIS = {"vazio": "", "três espaços": "   "}
 
+def _hoje_utc():
+    # O documento define "hoje" em UTC. A data local do Brasil pode ser um dia antes ou depois.
+    return datetime.now(timezone.utc).date()
+
+
+DATAS_RELATIVAS = {
+    "hoje": lambda: _hoje_utc(),
+    "amanhã": lambda: _hoje_utc() + timedelta(days=1),
+}
+
+
+def _resolver_data(texto):
+    if texto in DATAS_RELATIVAS:
+        return DATAS_RELATIVAS[texto]().isoformat()
+    return texto   # data literal, como "2099-01-01"
+
 # ---------------------------------------------------------------------------
 # Given
 # ---------------------------------------------------------------------------
@@ -68,7 +86,7 @@ def post_com_nome(api, pets_to_delete, ler_corpo, contexto, caminho, descricao):
     corpo = _pet_padrao(contexto)
     corpo["name"] = NOMES_ESPECIAIS[descricao]
     _enviar_pet(api, pets_to_delete, ler_corpo, contexto, caminho, corpo)
-    
+
 @when(parsers.parse('enviar POST para "{caminho}" com os dados:'))
 def post_pet(api, pets_to_delete, ler_corpo, contexto, caminho, datatable):
     cabecalho, linha = datatable[0], datatable[1]
@@ -91,8 +109,13 @@ def post_sem_campo(api, pets_to_delete, ler_corpo, contexto, caminho, campo):
 def post_com_nome(api, pets_to_delete, ler_corpo, contexto, caminho, descricao):
     corpo = _pet_padrao(contexto)
     corpo["name"] = NOMES_ESPECIAIS.get(descricao, descricao)
-    _enviar_pet(api, pets_to_delete, ler_corpo, contexto, caminho, corpo)    
+    _enviar_pet(api, pets_to_delete, ler_corpo, contexto, caminho, corpo)
 
+@when(parsers.parse('enviar POST para "{caminho}" com o pet padrão com a data de nascimento "{data}"'))
+def post_com_data(api, pets_to_delete, ler_corpo, contexto, caminho, data):
+    corpo = _pet_padrao(contexto)
+    corpo["birthDate"] = _resolver_data(data)
+    _enviar_pet(api, pets_to_delete, ler_corpo, contexto, caminho, corpo)
 
 # ---------------------------------------------------------------------------
 # Then
@@ -135,4 +158,13 @@ def dono_sem_pets(db, contexto):
 def pet_com_mesmo_nome_no_banco(db, contexto):
     nome = contexto["enviado"]["name"]
     linha = db.execute(SELECT_PET_BY_OWNER_AND_NAME, (contexto["owner_id"], nome)).fetchone()
-    assert linha is not None, f"Pet {nome!r} não encontrado no banco"    
+    assert linha is not None, f"Pet {nome!r} não encontrado no banco"
+
+@then("o dono deve ter um pet cadastrado com a data de nascimento enviada")
+def pet_com_data_no_banco(db, contexto):
+    enviado = contexto["enviado"]
+    linha = db.execute(
+        SELECT_PET_BY_OWNER_AND_NAME, (contexto["owner_id"], enviado["name"])
+    ).fetchone()
+    assert linha is not None, f"Pet {enviado['name']!r} não encontrado no banco"
+    assert str(linha[2]) == enviado["birthDate"]
