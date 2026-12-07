@@ -64,4 +64,18 @@ Cenário: Criar pet com dono válido
     Quando enviar POST para "/owners/{ownerId}/pets" com o pet padrão com a data de nascimento "amanhã"
     Então deve responder 400
     E o dono não deve ter pets no banco
+  
+    @CT_API_PETS_06a @positiva @baixa
+  Cenário: Criar pet com data de nascimento de exatamente 50 anos atrás
+    Dado que existe um dono sem pets e um tipo de pet
+    Quando enviar POST para "/owners/{ownerId}/pets" com o pet padrão com a data de nascimento "50anosAtrás"
+    Então deve responder 201
+    E o dono deve ter um pet cadastrado com a data de nascimento enviada
+
+  @CT_API_PETS_06b @negativa @baixa
+  Cenário: Criar pet com data de nascimento de 50 anos e 1 dia atrás
+    Dado que existe um dono sem pets e um tipo de pet
+    Quando enviar POST para "/owners/{ownerId}/pets" com o pet padrão com a data de nascimento "50anosE1diaAtrás"
+    Então deve responder 400
+    E o dono não deve ter pets no banco
     

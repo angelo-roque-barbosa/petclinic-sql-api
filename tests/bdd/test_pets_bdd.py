@@ -55,6 +55,20 @@ DATAS_RELATIVAS = {
     "amanhã": lambda: _hoje_utc() + timedelta(days=1),
 }
 
+def _anos_atras(anos):
+    hoje = _hoje_utc()
+    try:
+        return hoje.replace(year=hoje.year - anos)
+    except ValueError:                     # hoje é 29/02 e o ano de destino não é bissexto
+        return hoje.replace(year=hoje.year - anos, day=28)
+
+
+DATAS_RELATIVAS = {
+    "hoje": lambda: _hoje_utc(),
+    "amanhã": lambda: _hoje_utc() + timedelta(days=1),
+    "50anosAtrás": lambda: _anos_atras(50),
+    "50anosE1diaAtrás": lambda: _anos_atras(50) - timedelta(days=1),
+}
 
 def _resolver_data(texto):
     if texto in DATAS_RELATIVAS:
