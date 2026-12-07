@@ -1,7 +1,8 @@
 import pytest
 from pytest_bdd import scenarios, given, when, then, parsers
-
 from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+from conftest import INSERT_PET, DELETE_PET, INSERT_VISIT, DELETE_VISIT
 
 # Caminho relativo a bdd_features_base_dir (tests/bdd/features), definido no pytest.ini.
 scenarios("pets.feature")
@@ -24,6 +25,20 @@ SELECT_OWNER_ROW = "SELECT * FROM owners WHERE id = %s;"
 def contexto():
     """Passa dados entre os steps do mesmo cenário."""
     return {}
+
+@pytest.fixture
+def pet_with_two_visits_and_sibling(db, pet_with_two_visits):
+    """Acrescenta à pet_with_two_visits um segundo pet do mesmo dono, com uma visita."""
+    created = dict(pet_with_two_visits)
+    created["sibling_pet_id"] = db.execute(
+        INSERT_PET, ("Loki", date(2021, 3, 1), created["type_id"], created["owner_id"])
+    ).fetchone()[0]
+    created["sibling_visit_id"] = db.execute(
+        INSERT_VISIT, (created["sibling_pet_id"], date(2026, 11, 3), "Visita do pet irmão")
+    ).fetchone()[0]
+    yield created
+    db.execute(DELETE_VISIT, (created["sibling_visit_id"],))
+    db.execute(DELETE_PET, (created["sibling_pet_id"],))
 
 
 # ---------------------------------------------------------------------------
@@ -81,6 +96,9 @@ def _resolver_data(texto):
         return DATAS_RELATIVAS[texto]().isoformat()
     return texto   # data literal, como "2099-01-01"
 
+def _totais_pets_visitas(db):
+    return {t: db.execute(f"SELECT COUNT(*) FROM {t};").fetchone()[0] for t in ("pets", "visits")}
+
 # ---------------------------------------------------------------------------
 # Given
 # ---------------------------------------------------------------------------
@@ -108,7 +126,16 @@ def dono_com_pet(db, owner_with_pet, contexto):
     contexto["owner_id"] = owner_with_pet["owner_id"]
     contexto["pet_id"] = owner_with_pet["pet_id"]
     contexto["linha_antes"] = db.execute(SELECT_PET_ROW, (contexto["pet_id"],)).fetchone()
-    contexto["dono_antes"] = db.execute(SELECT_OWNER_ROW, (contexto["owner_id"],)).fetchone()   # novo    
+    contexto["dono_antes"] = db.execute(SELECT_OWNER_ROW, (contexto["owner_id"],)).fetchone()   # novo
+
+@given("o pet tem duas visitas e o dono tem outro pet com uma visita")
+def duas_visitas_e_irmao(pet_with_two_visits_and_sibling, contexto):
+    contexto["ids"] = pet_with_two_visits_and_sibling
+
+
+@given("os totais de pets e visitas foram guardados")
+def guarda_totais_pets_visitas(db, contexto):
+    contexto["totais_antes"] = _totais_pets_visitas(db)    
 
 # ---------------------------------------------------------------------------
 # When
@@ -193,6 +220,7 @@ def apaga_pet(api, contexto, caminho):
     contexto["resposta"] = api.delete(
         caminho.format(ownerId=contexto["owner_id"], petId=contexto["pet_id"])
     )
+
 # ---------------------------------------------------------------------------
 # Then
 # ---------------------------------------------------------------------------
@@ -201,7 +229,6 @@ def apaga_pet(api, contexto, caminho):
 def checa_status(contexto, status):
     resposta = contexto["resposta"]
     assert resposta.status_code == status, resposta.text
-
 
 @then(parsers.parse(
     'o corpo da resposta deve conter o nome "{nome}", a data de nascimento "{data}" e o tipo "{tipo}"'
@@ -212,7 +239,6 @@ def checa_corpo(contexto, ler_corpo, nome, data, tipo):
     assert corpo["birthDate"] == data
     assert corpo["type"]["name"] == tipo
 
-
 @then(parsers.parse('o pet "{nome}" deve estar gravado no banco para esse dono'))
 def pet_no_banco(db, contexto, nome):
     linha = db.execute(SELECT_PET_BY_OWNER_AND_NAME, (contexto["owner_id"], nome)).fetchone()
@@ -221,7 +247,6 @@ def pet_no_banco(db, contexto, nome):
     enviado = contexto["enviado"]
     assert str(nascimento) == enviado["birthDate"]
     assert tipo == enviado["type"]["name"]
-
 
 @then("o dono não deve ter pets no banco")
 def dono_sem_pets(db, contexto):
@@ -261,9 +286,31 @@ def pet_nao_existe(db, contexto):
     linha = db.execute("SELECT 1 FROM pets WHERE id = %s;", (contexto["pet_id"],)).fetchone()
     assert linha is None, f"Pet {contexto['pet_id']} ainda existe"
 
-
 @then("o dono deve continuar como antes no banco")
 def dono_continua_igual(db, contexto):
     depois = db.execute(SELECT_OWNER_ROW, (contexto["owner_id"],)).fetchone()
     assert depois == contexto["dono_antes"], f"antes={contexto['dono_antes']} depois={depois}"
-    
+
+@then("o pet e as duas visitas dele não devem existir no banco")
+def pet_e_visitas_nao_existem(db, contexto):
+    ids = contexto["ids"]
+    for tabela, chave in (("pets", "pet_id"), ("visits", "visit_id"), ("visits", "second_visit_id")):
+        linha = db.execute(f"SELECT 1 FROM {tabela} WHERE id = %s;", (ids[chave],)).fetchone()
+        assert linha is None, f"{tabela} {ids[chave]} ainda existe"
+
+@then("pets deve ter um registro a menos e visitas duas a menos")
+def totais_a_menos(db, contexto):
+    antes, depois = contexto["totais_antes"], _totais_pets_visitas(db)
+    assert depois["pets"] == antes["pets"] - 1, f"pets: {antes['pets']} -> {depois['pets']}"
+    assert depois["visits"] == antes["visits"] - 2, f"visits: {antes['visits']} -> {depois['visits']}"
+
+@then("o outro pet e a visita dele devem continuar no banco")
+def irmao_continua(db, contexto):
+    ids = contexto["ids"]
+    assert db.execute("SELECT 1 FROM pets WHERE id = %s;", (ids["sibling_pet_id"],)).fetchone() is not None
+    assert db.execute("SELECT 1 FROM visits WHERE id = %s;", (ids["sibling_visit_id"],)).fetchone() is not None
+
+
+@then("o tipo do pet deve continuar no banco")
+def tipo_continua(db, contexto):
+    assert db.execute("SELECT 1 FROM types WHERE id = %s;", (contexto["ids"]["type_id"],)).fetchone() is not None

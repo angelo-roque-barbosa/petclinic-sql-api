@@ -104,3 +104,16 @@ Cenário: Criar pet com dono válido
     Então deve responder 204
     E o pet não deve existir no banco
     E o dono deve continuar como antes no banco
+
+  @CT_API_PETS_13 @positiva @alta
+  Cenário: Apagar pet que tem visitas
+    Dado que existe um dono válido com um pet no banco
+    E o pet tem duas visitas e o dono tem outro pet com uma visita
+    E os totais de pets e visitas foram guardados
+    Quando enviar DELETE para "/pets/{petId}"
+    Então deve responder 204
+    E o pet e as duas visitas dele não devem existir no banco
+    E o outro pet e a visita dele devem continuar no banco
+    E o tipo do pet deve continuar no banco
+    E o dono deve continuar como antes no banco
+
