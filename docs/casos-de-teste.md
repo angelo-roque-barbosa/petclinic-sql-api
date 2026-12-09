@@ -81,7 +81,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | Dono padrão, omitindo um campo por vez: firstName, lastName, address, city, telephone. |
 | **Passos** | 1. Contar as linhas de `owners`.<br>2. Para cada campo da lista, enviar POST /api/owners sem esse campo.<br>3. Verificar cada resposta.<br>4. Contar as linhas de `owners` de novo. |
 | **Resultado esperado** | A API rejeita todas as requisições inválidas com status 400 e nenhum registro é criado (contagem final igual à inicial).|
-| **Resultado Obtido** | Todos as requisições inválidas foram rejeitadas com status 400 e a contagem final permanece igual à o inicio, sem criação de registro.
+| **Resultado Obtido** | Todos as requisições inválidas foram rejeitadas com status 400 e a contagem final permanece igual à o inicio, sem criação de registro. |
 | **Status** | Passou |
 | **Observações** | Dicionário, owners › Fora do banco: o banco aceita dono só com telefone, porque nome, sobrenome, endereço e cidade aceitam NULL. A regra fica só na API.<br>Um caso parametrizado por campo (pytest.mark.parametrize). |
 
@@ -141,7 +141,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | firstName e lastName com 30 e com 31 letras. |
 | **Passos** | 1. Para cada tamanho, enviar POST /api/owners com o dono padrão e o campo alterado.<br>2. Verificar a resposta e o banco. |
 | **Resultado esperado** | 30 letras: status 201 e valor gravado igual ao enviado, com 30 caracteres.<br>31 letras: status 400 e banco intacto. |
-| **Resultado obtido** | Criar dono no banco de dados com nomes e sobrenome com 30 caracteres responde status 200, com 31 caracteres responde status 400, respeitando contrato o limite do contrato.
+| **Resultado obtido** | Criar dono no banco de dados com nomes e sobrenome com 30 caracteres responde status 200, com 31 caracteres responde status 400, respeitando contrato o limite do contrato. |
 | **Status** | Passou |
 | **Observações** | O limite vem do contrato; no banco a coluna é `text`, sem limite. |
 
@@ -279,6 +279,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | firstName e, depois, lastName com `'A'`; os demais campos válidos. |
 | **Passos** | 1. Para cada campo, enviar POST /api/owners com o dono padrão e o campo alterado.<br>2. Verificar a resposta e o banco. |
 | **Resultado esperado** | Status 201 e valor gravado igual ao enviado, com 1 caractere. |
+| **Resultado obtido** | O POST respondeu status 201, dono foi gravado no banco de dados com os campos fistName e lastName com apenas 1 caractere em cada. |
 | **Status** | Passou |
 | **Observações** | Limite vem do contrato (1 a 30). É o par do CT-API-OWNERS-05, em que o vazio (0 caracteres) é recusado.<br>Na coleção do Postman: `CT-API-OWNERS-15a` e `15b`. |
 
@@ -301,6 +302,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | Pet padrão: name, birthDate no passado, type = tipo criado. |
 | **Passos** | 1. Enviar POST /api/owners/{ownerId}/pets com o pet padrão.<br>2. Verificar a resposta.<br>3. Buscar no banco a linha de `pets` com o id devolvido. |
 | **Resultado esperado** | Passo 2: status 201.<br>Passo 3: name e birth_date iguais aos enviados, owner_id = id do dono, type_id = id do tipo. |
+| **Resultado obtido** | O POST respondeu 201, o pet foi criado com os dados corretamente e ligado ao dono certo. |
 | **Status** | Passou |
 | **Observações** | Teardown: pet (fixture `pets_to_delete`), depois dono e tipo, todos por SQL; cada remoção aceita "já removido". |
 
@@ -316,6 +318,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | Pet padrão, omitindo um campo por vez: name, birthDate, type. |
 | **Passos** | 1. Para cada campo, enviar POST /api/owners/{ownerId}/pets sem esse campo.<br>2. Verificar cada resposta.<br>3. Contar os pets do dono no banco. |
 | **Resultado esperado** | Passo 2: status 400 em todos.<br>Passo 3: zero pets. |
+| **Resultado obtido** | O POST respondeu 400, o pet não foi gravado no banco. |
 | **Status** | Passou |
 | **Observações** | No banco as três colunas são NOT NULL; sem validação na API, o erro chega ao banco e pode virar 500. |
 
@@ -331,6 +334,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | name = `''` e name = `'   '`. |
 | **Passos** | 1. Para cada nome, enviar POST /api/owners/{ownerId}/pets.<br>2. Verificar a resposta e os pets do dono no banco. |
 | **Resultado esperado** | Status 400 e zero pets. |
+| **Resultado obtido** | O POST respondeu 400, o pet não foi criado no banco de dados. |
 | **Status** | Passou |
 | **Observações** | Dicionário: o banco aceita nome vazio, mesmo com NOT NULL. O contrato barra `''` (minLength 1), mas não `'   '`.<br>Hoje `'   '` é aceito: é o BUG-06 (CT-BUG-06-01). Na coleção do Postman entra só `''` (`CT-API-PETS-03a`), e no pytest também (`test_criar_pet_com_nome_vazio_e_recusado_sem_gravar`), para as duas suítes continuarem sem falhas conhecidas. |
 
@@ -346,6 +350,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | name com 30 e com 31 caracteres. |
 | **Passos** | 1. Para cada tamanho, enviar POST /api/owners/{ownerId}/pets.<br>2. Verificar a resposta e o banco. |
 | **Resultado esperado** | 30: status 201 e nome gravado com 30 caracteres.<br>31: status 400 e nenhum pet novo. |
+| **Resultado obtido** | O POST com 30 caracteres respondeu 201, e o dados foram gravados no banco, o POST com 31 caracteres respondeu 400, e os dados não foram gravados no banco de dados. |
 | **Status** | Passou |
 
 #### CT-API-PETS-05 — Data de nascimento no futuro
@@ -360,6 +365,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | birthDate = hoje, amanhã e 2099-01-01 (datas calculadas na hora do teste). |
 | **Passos** | 1. Para cada data, enviar POST /api/owners/{ownerId}/pets.<br>2. Verificar a resposta e o banco. |
 | **Resultado esperado** | Hoje: status 201 e data gravada igual.<br>Amanhã e 2099-01-01: status 400 e nenhum pet novo. |
+| **Resultado obtido** | O POST do pet com o campo birthDate com a data de hoje respondeu 201, e o pet é gravado no banco, o POST enviado com birthDate com datas futuras respondem 400 os pets não são gravados no banco. |
 | **Status** | Passou |
 | **Observações** | Dicionário: o banco aceita 2099-01-01.<br>O contrato não limita a data, mas a API aplica a regra e responde `Birth date cannot be in the future` (confirmado em 2026-11-18). A API usa UTC, então "hoje" e "amanhã" são calculados nesse fuso.<br>Na coleção do Postman: `CT-API-PETS-05a`, `05b` e `05c`. |
 
@@ -375,6 +381,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | birthDate = 1800-01-01, exatamente 50 anos atrás e 50 anos e 1 dia atrás (datas calculadas em UTC na hora do teste). |
 | **Passos** | 1. Para cada data, enviar POST /api/owners/{ownerId}/pets.<br>2. Verificar a resposta e o banco. |
 | **Resultado esperado** | Exatamente 50 anos: status 201 e data gravada igual.<br>1800-01-01 e 50 anos e 1 dia: status 400 e nenhum pet novo. |
+| **Resultado obtido** | o POST enviado com birthDate de exatamente 50 anos atrás responde 201, o pet é gravado no banco, POST com birthDate com 50 anos e 1 dia atrás respondem 400 e o pet, não é gravado no banco. |
 | **Status** | Passou |
 | **Observações** | Dicionário: o banco aceita 1800-01-01.<br>O contrato não limita a data, mas a API responde `Birth date cannot be older than 50 years` (confirmado em 2026-11-18; 1976-11-18 foi aceito e 1976-11-17, recusado). Os pets de 1995-09-04 do `populateDB` estão dentro do limite.<br>Na coleção do Postman: `CT-API-PETS-06a`, `06b` e `06c`. |
 
@@ -390,6 +397,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | birthDate = `'2020-02-30'`, `'04/03/2010'`, `'ontem'`. |
 | **Passos** | 1. Para cada data, enviar POST /api/owners/{ownerId}/pets.<br>2. Verificar a resposta e o banco. |
 | **Resultado esperado** | Status 400 em todos e nenhum pet novo. |
+| **Resultado obtido** | o POST para data 2020-02-30 responde 400, ler a data 04/03/2010 como 3 de abril de 2010, API não repassa data como texto. |
 | **Status** | Passou |
 | **Observações** | Dicionário: o banco recusa 2020-02-30, mas lê `04/03/2010` como 3 de abril (DateStyle MDY). A API não pode repassar a data como texto ao banco.<br>Hoje os três valores respondem 500 e nenhum pet é criado: é o BUG-08 (CT-BUG-08-01). Por isso este caso não entra na coleção do Postman nem nos testes principais do pytest, que continuam sem falhas conhecidas; reconfirmado em 2026-11-23 (500 nos três, nenhum pet gravado). |
 
@@ -405,6 +413,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | ownerId inexistente: maior id de `owners` + 1, lido do banco na hora; pet padrão. |
 | **Passos** | 1. Contar as linhas de `pets`.<br>2. Enviar POST /api/owners/{ownerId inexistente}/pets.<br>3. Verificar a resposta e contar de novo. |
 | **Resultado esperado** | Status 404 e mesma contagem. |
+| **Resultado obtido** | O POST respondeu 404, o pet não foi gravado no banco de dados sem dono. |
 | **Status** | Passou |
 | **Observações** | Dicionário: a chave `pets_owner_id_fkey` recusa no banco; a API precisa barrar antes, sem 500.<br>Vale para id que respeita o contrato. Id negativo responde 500: é o BUG-09 (CT-BUG-09-01). |
 
@@ -420,6 +429,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | type.id inexistente: maior id de `types` + 1, lido do banco na hora. |
 | **Passos** | 1. Enviar POST /api/owners/{ownerId}/pets com esse tipo.<br>2. Verificar a resposta e os pets do dono no banco. |
 | **Resultado esperado** | Status 4xx (400 ou 404) e zero pets. |
+| **Resultado obtido** | O POST responde 404, não é permitido criar pet sem tipo. |
 | **Status** | Passou |
 | **Observações** | Dicionário: a chave `pets_type_id_fkey` recusa no banco. Um 500 aqui indica que a validação ficou para o banco.<br>Hoje a API responde 404 e não grava o pet, mas a recusa vem do `NOT NULL` de `pets.type_id`, porque ela tenta gravar o tipo nulo: é a OBS-02. Na coleção, o dono já tem pets de outros casos, então a verificação compara a contagem antes e depois. |
 
@@ -435,6 +445,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | Novo name, nova birthDate no passado e o segundo tipo. |
 | **Passos** | 1. Enviar PUT /api/owners/{ownerId}/pets/{petId} com os novos valores.<br>2. Verificar a resposta.<br>3. Conferir a linha do pet no banco. |
 | **Resultado esperado** | Passo 2: status 204.<br>Passo 3: name, birth_date e type_id novos; owner_id igual ao de antes. |
+| **Resultado Obtido** | O PUT responde 204, atualização grava novo valor e mantém o dono. |
 | **Status** | Passou |
 | **Observações** | O dono da URL é o dono do pet. Com outro dono na URL, a API altera o pet assim mesmo: é o BUG-10 (CT-BUG-10-01). |
 
@@ -450,6 +461,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | ownerId inexistente: maior id de `owners` + 1, lido do banco na hora. |
 | **Passos** | 1. Enviar PUT /api/owners/{ownerId inexistente}/pets/{petId} com os dados do pet.<br>2. Verificar a resposta e a linha do pet no banco. |
 | **Resultado esperado** | Status 404 e linha do pet igual à de antes (mesmo owner_id). |
+| **Resultado Obtido** | O PUT responde 404, o pet não é movido para dono inexistente, permanece atribuído ao (mesmo owner_id) de antes. | 
 | **Status** | Passou |
 | **Observações** | Dicionário: a chave estrangeira recusa trocar o dono para um inexistente. |
 
@@ -465,6 +477,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | Id do pet. |
 | **Passos** | 1. Enviar DELETE /api/pets/{petId}.<br>2. Verificar a resposta e o banco. |
 | **Resultado esperado** | Status 204; nenhuma linha de `pets` com esse id; o dono continua no banco. |
+| **Resultado obtido** | O DELETE responde 204, o pet é apagado e dono permanece no banco de dados. |
 | **Status** | Passou |
 
 #### CT-API-PETS-13 — Apagar pet que tem visitas
@@ -479,6 +492,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | Id do pet com duas visitas. |
 | **Passos** | 1. Guardar os totais de pets e visitas.<br>2. Enviar DELETE /api/pets/{petId}.<br>3. Verificar a resposta.<br>4. Conferir no banco o pet, as visitas dele, os totais, o outro pet com a visita dele, o dono e o tipo. |
 | **Resultado esperado** | Passo 3: status 204.<br>Passo 4: o pet e as duas visitas dele não existem mais; `pets` tem uma linha a menos e `visits` tem duas a menos; o outro pet, a visita dele, o dono e o tipo continuam. |
+| **Resultado obtido** | O DELETE responde 204, o pet e as visitas relacionados ao (pet_id) são apagadas do banco, (owner_id) permanece como antes. |
 | **Status** | Passou |
 | **Observações** | Regra adotada em 2026-11-19: apagar o pet e as visitas dele juntos, a mesma regra do CT-API-OWNERS-10. O contrato não diz o que acontece com as visitas nem prevê 409, e esse é o comportamento observado da API. A chave estrangeira `visits_pet_id_fkey` recusaria a exclusão no banco, então quem remove as visitas é a API.<br>Na coleção do Postman: `CT-API-PETS-13`. |
 

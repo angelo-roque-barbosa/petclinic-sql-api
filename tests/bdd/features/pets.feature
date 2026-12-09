@@ -85,7 +85,7 @@ Cenário: Criar pet com dono válido
   Cenário: Criar pet com tipo inexistente
     Dado que existe um dono válido cadastrado
     Quando enviar POST para "/owners/{ownerId}/pets" com o pet padrão com tipo "maxIdType+1"
-    Então deve responder 400 ou 404
+    Então deve responder 404
     E o dono não deve ter pets no banco
     
   # CT_API_PETS_10: API grava novos valores e mantém o dono. (BUG-10) o dono da URL não é conferido em alterar pet e nem em criar visitas, registrado em BUGS.md
