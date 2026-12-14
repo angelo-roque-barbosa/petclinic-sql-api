@@ -24,11 +24,25 @@ Esquema do Cenário: Criar visita sem campo obrigatório
   | date        |
   | description |
 
-  @CT_API_VISITS_03 @negativa @criacao @media
-  Cenário: Criar visita com descrição vazia
-    Dado que existe um dono válido com um pet no banco
-    Quando enviar POST para "/visits" com a visita padrão com a descrição "vazio"
-    Então deve responder 400
-    E o pet não deve ter visitas no banco
+@CT_API_VISITS_03 @negativa @criacao @media
+Cenário: Criar visita com descrição vazia
+  Dado que existe um dono válido com um pet no banco
+  Quando enviar POST para "/visits" com a visita padrão com a descrição "vazio"
+  Então deve responder 400
+  E o pet não deve ter visitas no banco
 
-  # CT_API_VISITS_03: descrição só com espaços é aceita pela API (201), registrada como BUG-11 no BUGS.md    
+  # CT_API_VISITS_03: descrição só com espaços é aceita pela API (201), registrada como BUG-11 no BUGS.md
+
+@CT_API_VISITS_04a @positiva @baixa
+Cenário: Criar visita com descrição de 255 caracteres
+  Dado que existe um dono válido com um pet no banco
+  Quando enviar POST para "/visits" com a visita padrão com a descrição "Consulta de rotina com vacinacao e exame geral Consulta de rotina com vacinacao e exame geral Consulta de rotina com vacinacao e exame geral Consulta de rotina com vacinacao e exame geral Consulta de rotina com vacinacao e exame geral Consulta de rotina c"
+  Então deve responder 201
+  E a visita deve estar gravada no banco para o pet com a data e a descrição enviadas
+
+@CT_API_VISITS_04b @negativa @baixa
+Cenário: Criar visita com descrição de 256 caracteres
+  Dado que existe um dono válido com um pet no banco
+  Quando enviar POST para "/visits" com a visita padrão com a descrição "Consulta de rotina com vacinacao e exame geral Consulta de rotina com vacinacao e exame geral Consulta de rotina com vacinacao e exame geral Consulta de rotina com vacinacao e exame geral Consulta de rotina com vacinacao e exame geral Consulta de rotina cx"
+  Então deve responder 400
+  E o pet não deve ter visitas no banco
