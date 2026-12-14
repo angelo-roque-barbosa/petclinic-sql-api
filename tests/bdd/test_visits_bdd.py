@@ -6,7 +6,11 @@ from pytest_bdd import scenarios, given, when, then, parsers
 scenarios("visits.feature")
 
 SELECT_VISIT_ROW = "SELECT pet_id, visit_date, description FROM visits WHERE id = %s;"
+COUNT_VISITS_OF_PET = "SELECT COUNT(*) FROM visits WHERE pet_id = %s;"
 
+# ---------------------------------------------------------------------------
+# Funções
+# ---------------------------------------------------------------------------
 
 @pytest.fixture
 def contexto():
@@ -20,6 +24,27 @@ def _resolver_caminho(caminho, contexto):
         return f"/owners/{contexto['owner_id']}/pets/{contexto['pet_id']}/visits"
     return caminho.format(ownerId=contexto["owner_id"], petId=contexto["pet_id"])
 
+def _visita_padrao():
+    # Data entre o nascimento do pet da fixture (2020-05-10) e hoje.
+    return {"date": "2026-11-15", "description": f"Consulta {uuid.uuid4().hex[:8]}"}
+
+# O Gherkin não guarda valor vazio nem só espaços numa célula; por isso o .feature usa um nome
+# e o Python traduz para o valor real.
+DESCRICOES_ESPECIAIS = {"vazio": "", "três espaços": "   "}
+
+
+def _enviar_visita(api, visits_to_delete, ler_corpo, contexto, caminho, corpo):
+    contexto["enviado"] = corpo
+    resposta = api.post(_resolver_caminho(caminho, contexto), json=corpo)
+    contexto["resposta"] = resposta
+    visit_id = ler_corpo(resposta).get("id")
+    if visit_id is not None:
+        contexto["visit_id"] = visit_id
+        visits_to_delete.append(visit_id)   # limpeza por SQL no fim do teste
+
+# ---------------------------------------------------------------------------
+# GIVEN
+# ---------------------------------------------------------------------------
 
 @given("que existe um dono válido com um pet no banco")
 def dono_com_pet(owner_with_pet, visits_to_delete, contexto):
@@ -27,6 +52,9 @@ def dono_com_pet(owner_with_pet, visits_to_delete, contexto):
     contexto["owner_id"] = owner_with_pet["owner_id"]
     contexto["pet_id"] = owner_with_pet["pet_id"]
 
+# ---------------------------------------------------------------------------
+# WHEN
+# ---------------------------------------------------------------------------    
 
 @when(parsers.parse('enviar POST para "{caminho}" com a data "{data}" e uma descrição única'))
 def post_visita(api, visits_to_delete, ler_corpo, contexto, caminho, data):
@@ -39,6 +67,27 @@ def post_visita(api, visits_to_delete, ler_corpo, contexto, caminho, data):
         contexto["visit_id"] = visit_id
         visits_to_delete.append(visit_id)   # limpeza por SQL no fim do teste
 
+@when(parsers.parse('enviar POST para "{caminho}" com a visita padrão sem o campo "{campo}"'))
+def post_visita_sem_campo(api, visits_to_delete, ler_corpo, contexto, caminho, campo):
+    corpo = _visita_padrao()
+    corpo.pop(campo)
+    contexto["enviado"] = corpo
+    resposta = api.post(_resolver_caminho(caminho, contexto), json=corpo)
+    contexto["resposta"] = resposta
+    visit_id = ler_corpo(resposta).get("id")
+    if visit_id is not None:
+        contexto["visit_id"] = visit_id
+        visits_to_delete.append(visit_id)   # limpeza por SQL no fim do teste
+
+@when(parsers.parse('enviar POST para "{caminho}" com a visita padrão com a descrição "{descricao}"'))
+def post_visita_com_descricao(api, visits_to_delete, ler_corpo, contexto, caminho, descricao):
+    corpo = _visita_padrao()
+    corpo["description"] = DESCRICOES_ESPECIAIS.get(descricao, descricao)
+    _enviar_visita(api, visits_to_delete, ler_corpo, contexto, caminho, corpo)        
+
+# ---------------------------------------------------------------------------
+# THEN
+# ---------------------------------------------------------------------------        
 
 @then(parsers.parse("deve responder {status:d}"))
 def checa_status(contexto, status):
@@ -56,3 +105,8 @@ def visita_no_banco(db, contexto):
     assert pet_id == contexto["pet_id"]
     assert str(data) == enviado["date"]
     assert descricao == enviado["description"]
+
+@then("o pet não deve ter visitas no banco")
+def pet_sem_visitas(db, contexto):
+    total = db.execute(COUNT_VISITS_OF_PET, (contexto["pet_id"],)).fetchone()[0]
+    assert total == 0, f"O pet tem {total} visita(s) no banco"    

@@ -515,6 +515,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | Visita padrão: date entre o nascimento do pet e hoje, description com sufixo único. |
 | **Passos** | 1. Enviar POST /api/owners/{ownerId}/pets/{petId}/visits.<br>2. Verificar a resposta.<br>3. Buscar no banco a linha de `visits` com o id devolvido. |
 | **Resultado esperado** | Passo 2: status 201.<br>Passo 3: pet_id = id do pet; visit_date e description iguais aos enviados. |
+| **Resultado obtido** | O POST responde 201, e a visita é criada no banco de dados. |
 | **Status** | Passou |
 
 #### CT-API-VISITS-02 — Criar visita sem data ou sem descrição

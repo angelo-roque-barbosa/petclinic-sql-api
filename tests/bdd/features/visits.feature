@@ -5,9 +5,30 @@ Funcionalidade: Gerenciamento de visitas via API
   Quero que cadastro, atualização e exclusão gravem no banco exatamente o esperado
   Para garantir a integridade das visitas dos pets dos donos
 
-  @CT_API_VISITS_01 @positiva @criacao @alta
-  Cenário: Criar visita com dados válidos
+@CT_API_VISITS_01 @positiva @criacao @alta
+Cenário: Criar visita com dados válidos
+  Dado que existe um dono válido com um pet no banco
+  Quando enviar POST para "/visits" com a data "2026-11-15" e uma descrição única
+  Então deve responder 201
+  E a visita deve estar gravada no banco para o pet com a data e a descrição enviadas
+
+@CT_API_VISITS_02 @negativa @criacao @alta
+Esquema do Cenário: Criar visita sem campo obrigatório
+  Dado que existe um dono válido com um pet no banco
+  Quando enviar POST para "/visits" com a visita padrão sem o campo "<campo>"
+  Então deve responder 400
+  E o pet não deve ter visitas no banco
+
+  Exemplos:
+  | campo       |
+  | date        |
+  | description |
+
+  @CT_API_VISITS_03 @negativa @criacao @media
+  Cenário: Criar visita com descrição vazia
     Dado que existe um dono válido com um pet no banco
-    Quando enviar POST para "/visits" com a data "2026-11-15" e uma descrição única
-    Então deve responder 201
-    E a visita deve estar gravada no banco para o pet com a data e a descrição enviadas
+    Quando enviar POST para "/visits" com a visita padrão com a descrição "vazio"
+    Então deve responder 400
+    E o pet não deve ter visitas no banco
+
+  # CT_API_VISITS_03: descrição só com espaços é aceita pela API (201), registrada como BUG-11 no BUGS.md    
