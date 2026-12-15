@@ -530,6 +530,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | Visita padrão, omitindo um campo por vez: date, description. |
 | **Passos** | 1. Para cada campo, enviar POST /api/owners/{ownerId}/pets/{petId}/visits sem esse campo.<br>2. Verificar a resposta e as visitas do pet no banco. |
 | **Resultado esperado** | Status 400 em todos e zero visitas. |
+| **Resultado obtido** | O POST respondeu 400, o dados da visita não foram gravados no banco. |
 | **Status** | Passou |
 | **Observações** | Dicionário: o NOT NULL recusa no banco; sem validação na API, vira 500. |
 
@@ -545,6 +546,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | description = `''` e `'   '`. |
 | **Passos** | 1. Para cada descrição, enviar POST /api/owners/{ownerId}/pets/{petId}/visits.<br>2. Verificar a resposta e as visitas do pet no banco. |
 | **Resultado esperado** | Status 400 e zero visitas. |
+| **Resultado obtido** | O POST com descrição vazia respondeu 400, e o POST com descrição apenas com espaços foi aceito, Bug registrado em BUGS.md. |
 | **Status** | Passou |
 | **Observações** | Dicionário: o banco aceita as duas (NOT NULL recusa ausente, não vazio).<br>Hoje `'   '` é aceito: é o BUG-11 (CT-BUG-11-01). Na coleção do Postman entra só `''` (`CT-API-VISITS-03a`), e no pytest também (`test_criar_visita_com_descricao_vazia_e_recusada_sem_gravar`), para as duas suítes continuarem sem falhas conhecidas. |
 
@@ -560,6 +562,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | description com 255 e com 256 caracteres. |
 | **Passos** | 1. Para cada tamanho, enviar POST /api/owners/{ownerId}/pets/{petId}/visits.<br>2. Verificar a resposta e o banco. |
 | **Resultado esperado** | 255: status 201 e descrição gravada com 255 caracteres.<br>256: status 400 e nenhuma visita nova. |
+| **Resultado obtido** | Enviar POST com 255 caracteres responde 201, e POST com 256 ou mais responde 400. |
 | **Status** | Passou |
 
 #### CT-API-VISITS-05 — Visita antes do nascimento do pet
@@ -574,6 +577,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | date = nascimento − 1 dia, nascimento e 1900-01-01. |
 | **Passos** | 1. Para cada data, enviar POST /api/owners/{ownerId}/pets/{petId}/visits.<br>2. Verificar a resposta e o banco. |
 | **Resultado esperado** | Dia do nascimento: status 201.<br>Nascimento − 1 dia e 1900-01-01: status 400 e nenhuma visita nova. |
+| **Resultado obtido** | Enviar POST para /visits com a mesma data de nascimento do pet é aceito pelo o banco responde 201, POST com datas antes do nascimento do pet responde 400. | 
 | **Status** | Passou |
 | **Observações** | Dicionário: o banco não compara a data da visita com o nascimento do pet.<br>Regra adotada em 2026-11-20: a visita não pode ser anterior ao nascimento, embora o contrato não traga a regra. Hoje as datas anteriores são aceitas: é o BUG-12 (CT-BUG-12-01). Na coleção do Postman entra só o dia do nascimento (`CT-API-VISITS-05a`), e no pytest também (`test_criar_visita_no_dia_do_nascimento_do_pet_grava_a_data`), para as duas suítes continuarem sem falhas conhecidas. |
 

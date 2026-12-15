@@ -54,3 +54,4 @@ Cenário: Criar visita no dia do nascimento do pet
   Então deve responder 201
   E a visita deve estar gravada no banco para o pet com a data e a descrição enviadas
 
+#API não conferi datas de POST para "/visits" aceita visitas com datas antes do nascimento do pet, registrado como BUG-12 no BUGS.md.
