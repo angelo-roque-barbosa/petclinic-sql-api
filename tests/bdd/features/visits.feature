@@ -46,3 +46,11 @@ Cenário: Criar visita com descrição de 256 caracteres
   Quando enviar POST para "/visits" com a visita padrão com a descrição "Consulta de rotina com vacinacao e exame geral Consulta de rotina com vacinacao e exame geral Consulta de rotina com vacinacao e exame geral Consulta de rotina com vacinacao e exame geral Consulta de rotina com vacinacao e exame geral Consulta de rotina cx"
   Então deve responder 400
   E o pet não deve ter visitas no banco
+
+@CT_API_VISITS_05a @positiva @alta
+Cenário: Criar visita no dia do nascimento do pet
+  Dado que existe um dono válido com um pet no banco
+  Quando enviar POST para "/visits" com a data "dataDeNascimentoDoPet" e uma descrição única
+  Então deve responder 201
+  E a visita deve estar gravada no banco para o pet com a data e a descrição enviadas
+

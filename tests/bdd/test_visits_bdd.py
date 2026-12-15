@@ -7,6 +7,7 @@ scenarios("visits.feature")
 
 SELECT_VISIT_ROW = "SELECT pet_id, visit_date, description FROM visits WHERE id = %s;"
 COUNT_VISITS_OF_PET = "SELECT COUNT(*) FROM visits WHERE pet_id = %s;"
+SELECT_PET_BIRTH_DATE = "SELECT birth_date FROM pets WHERE id = %s;"
 
 # ---------------------------------------------------------------------------
 # Funções
@@ -42,6 +43,12 @@ def _enviar_visita(api, visits_to_delete, ler_corpo, contexto, caminho, corpo):
         contexto["visit_id"] = visit_id
         visits_to_delete.append(visit_id)   # limpeza por SQL no fim do teste
 
+def _resolver_data(data, db, contexto):
+    """"dataDeNascimentoDoPet" vira a data de nascimento do pet, lida do banco."""
+    if data == "dataDeNascimentoDoPet":
+        return db.execute(SELECT_PET_BIRTH_DATE, (contexto["pet_id"],)).fetchone()[0].isoformat()
+    return data   # data literal, como "2026-11-15"        
+
 # ---------------------------------------------------------------------------
 # GIVEN
 # ---------------------------------------------------------------------------
@@ -55,17 +62,6 @@ def dono_com_pet(owner_with_pet, visits_to_delete, contexto):
 # ---------------------------------------------------------------------------
 # WHEN
 # ---------------------------------------------------------------------------    
-
-@when(parsers.parse('enviar POST para "{caminho}" com a data "{data}" e uma descrição única'))
-def post_visita(api, visits_to_delete, ler_corpo, contexto, caminho, data):
-    corpo = {"date": data, "description": f"Consulta {uuid.uuid4().hex[:8]}"}
-    contexto["enviado"] = corpo
-    resposta = api.post(_resolver_caminho(caminho, contexto), json=corpo)
-    contexto["resposta"] = resposta
-    visit_id = ler_corpo(resposta).get("id")
-    if visit_id is not None:
-        contexto["visit_id"] = visit_id
-        visits_to_delete.append(visit_id)   # limpeza por SQL no fim do teste
 
 @when(parsers.parse('enviar POST para "{caminho}" com a visita padrão sem o campo "{campo}"'))
 def post_visita_sem_campo(api, visits_to_delete, ler_corpo, contexto, caminho, campo):
@@ -85,6 +81,11 @@ def post_visita_com_descricao(api, visits_to_delete, ler_corpo, contexto, caminh
     corpo["description"] = DESCRICOES_ESPECIAIS.get(descricao, descricao)
     _enviar_visita(api, visits_to_delete, ler_corpo, contexto, caminho, corpo)        
 
+@when(parsers.parse('enviar POST para "{caminho}" com a data "{data}" e uma descrição única'))
+def post_visita(api, db, visits_to_delete, ler_corpo, contexto, caminho, data):
+    corpo = {"date": _resolver_data(data, db, contexto), "description": f"Consulta {uuid.uuid4().hex[:8]}"}
+    _enviar_visita(api, visits_to_delete, ler_corpo, contexto, caminho, corpo)
+    
 # ---------------------------------------------------------------------------
 # THEN
 # ---------------------------------------------------------------------------        
