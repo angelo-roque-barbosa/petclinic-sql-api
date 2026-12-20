@@ -84,3 +84,12 @@ Cenário: Criar visita duplicada
   Então deve responder 201
   E o pet deve ter duas visitas iguais no banco, uma de cada envio
   E a primeira visita deve continuar a mesma de antes
+
+@CT_API_VISITS_10 @negativa @criacao @media
+Cenário: Criar visita para pet inexistente
+  Dado que existe um dono válido com um pet no banco
+  Quando enviar POST para "/visits" com um pet inexistente e uma descrição única
+  Então deve responder 404
+  E o total de visitas no banco deve continuar o mesmo
+  E o pet não deve ter visitas no banco 
+  

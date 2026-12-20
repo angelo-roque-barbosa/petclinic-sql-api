@@ -19,6 +19,9 @@ SELECT_VISIT_IDS_BY_CONTENT = """
 SELECT id FROM visits WHERE pet_id = %s AND visit_date = %s AND description = %s ORDER BY id;
 """
 
+COUNT_ALL_VISITS = "SELECT COUNT(*) FROM visits;"
+SELECT_MAX_PET_ID = "SELECT MAX(id) FROM pets;"
+
 # ---------------------------------------------------------------------------
 # Funções
 # ---------------------------------------------------------------------------
@@ -133,8 +136,23 @@ def post_visita(api, db, visits_to_delete, ler_corpo, contexto, caminho, data):
 def post_visita_duplicada(api, visits_to_delete, ler_corpo, contexto, caminho):
     _, data, descricao = contexto["primeira_antes"]
     corpo = {"date": data.isoformat(), "description": descricao}
-    _enviar_visita(api, visits_to_delete, ler_corpo, contexto, caminho, corpo)    
-    
+    _enviar_visita(api, visits_to_delete, ler_corpo, contexto, caminho, corpo)
+
+@when(parsers.parse('enviar POST para "{caminho}" com um pet inexistente e uma descrição única'))
+def post_visita_pet_inexistente(api, db, visits_to_delete, ler_corpo, contexto, caminho):
+    contexto["total_visitas_antes"] = db.execute(COUNT_ALL_VISITS).fetchone()[0]
+    pet_inexistente = db.execute(SELECT_MAX_PET_ID).fetchone()[0] + 1
+    corpo = _visita_padrao()
+    contexto["enviado"] = corpo
+    # O contexto continua com o pet real (o controle); só a URL usa o id inexistente.
+    url = _resolver_caminho(caminho, {**contexto, "pet_id": pet_inexistente})
+    resposta = api.post(url, json=corpo)
+    contexto["resposta"] = resposta
+    visit_id = ler_corpo(resposta).get("id")
+    if visit_id is not None:
+        contexto["visit_id"] = visit_id
+        visits_to_delete.append(visit_id)   # só entra se a API gravar, o que seria um bug
+
 # ---------------------------------------------------------------------------
 # THEN
 # ---------------------------------------------------------------------------        
@@ -179,4 +197,10 @@ def duas_visitas_iguais(db, contexto):
 def primeira_visita_igual(db, contexto):
     depois = db.execute(SELECT_VISIT_ROW, (contexto["primeira_visita_id"],)).fetchone()
     assert depois == contexto["primeira_antes"], f"antes={contexto['primeira_antes']} depois={depois}"
-        
+
+@then("o total de visitas no banco deve continuar o mesmo")
+def total_visitas_igual(db, contexto):
+    depois = db.execute(COUNT_ALL_VISITS).fetchone()[0]
+    antes = contexto["total_visitas_antes"]
+    assert depois == antes, f"visitas: {antes} -> {depois}"
+    
