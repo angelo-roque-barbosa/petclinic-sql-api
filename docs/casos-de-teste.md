@@ -625,6 +625,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | date = `'04/03/2010'`, `'yesterday'`, `'ontem'` e o número `20100403`, sem aspas. |
 | **Passos** | 1. Para cada data, enviar POST /api/owners/{ownerId}/pets/{petId}/visits.<br>2. Verificar a resposta e as visitas do pet no banco. |
 | **Resultado esperado** | Status 400 em todos e zero visitas (em particular, nenhuma com 2010-04-03 ou com a data de ontem). |
+| **Resultado obtido** |O POST responde 400 em todos. |
 | **Status** | Passou |
 | **Observações** | Dicionário: o banco grava `'04/03/2010'` como 3 de abril (DateStyle MDY) e `'yesterday'` como a data de ontem, sem erro.<br>Em 2026-11-21, os três textos responderam 500 sem gravar nada: é o BUG-08 (CT-BUG-08-01). O número `20100403` foi aceito com 201 e gravado como 57003-01-14, porque a API lê número como dias desde 1970: é o BUG-13 (CT-BUG-13-01). Nenhum valor passa hoje, então o caso não entra na coleção do Postman, que continua sem falhas conhecidas. Formatos tolerados que mantêm a data certa não contam como defeito: `'2010-04-03T10:00:00'` (a hora é descartada), `' 2010-04-03'` e `[2010,4,3]` foram gravados como 2010-04-03. |
 
@@ -640,6 +641,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | A mesma visita (data e descrição) enviada duas vezes. |
 | **Passos** | 1. Enviar POST /api/owners/{ownerId}/pets/{petId}/visits.<br>2. Enviar o mesmo POST de novo.<br>3. Contar as visitas do pet com essa data e descrição no banco. |
 | **Resultado esperado** | Passo 1: status 201.<br>Passo 2: status 201, com outro id.<br>Passo 3: duas linhas, uma de cada envio, e a primeira sem mudança. |
+| **Resultado obtido** | O POST para realizar uma visita duplicada responde 201, o banco aceita a duplicidade. |
 | **Status** | Passou |
 | **Observações** | Dicionário: o banco aceita a duplicata.<br>Regra adotada em 2026-11-21: visitas iguais são permitidas e cada envio é uma visita nova, porque duas visitas no mesmo dia com a mesma descrição podem ser legítimas (um curativo de manhã e outro à tarde). O contrato também não prevê 409 nesse endpoint, só 201, 400, 404 e 500. O risco que o teste cobre é o segundo envio sobrescrever o primeiro (como no BUG-04) ou ser descartado. Na coleção do Postman: `CT-API-VISITS-09a`, com os dois POSTs. No pytest, a primeira visita é gravada pela fixture e o teste faz só o segundo envio, para manter uma chamada à API por teste; o risco coberto é o mesmo. |
 

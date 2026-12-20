@@ -15,6 +15,10 @@ SELECT_VISIT_ROW = "SELECT pet_id, visit_date, description FROM visits WHERE id 
 COUNT_VISITS_OF_PET = "SELECT COUNT(*) FROM visits WHERE pet_id = %s;"
 SELECT_PET_BIRTH_DATE = "SELECT birth_date FROM pets WHERE id = %s;"
 
+SELECT_VISIT_IDS_BY_CONTENT = """
+SELECT id FROM visits WHERE pet_id = %s AND visit_date = %s AND description = %s ORDER BY id;
+"""
+
 # ---------------------------------------------------------------------------
 # Funções
 # ---------------------------------------------------------------------------
@@ -86,7 +90,17 @@ def dono_com_pet(owner_with_pet, visits_to_delete, contexto):
 @given("que existe um dono válido com um pet nascido em 2019")
 def dono_com_pet_de_2019(prepared_owner, pet_born_before_2020, contexto):
     contexto["owner_id"] = prepared_owner
-    contexto["pet_id"] = pet_born_before_2020    
+    contexto["pet_id"] = pet_born_before_2020
+
+@given("que existe um dono válido com um pet e uma visita no banco")
+def dono_com_pet_e_visita(db, owner_with_pet_and_visit, visits_to_delete, contexto):
+    contexto["owner_id"] = owner_with_pet_and_visit["owner_id"]
+    contexto["pet_id"] = owner_with_pet_and_visit["pet_id"]
+    contexto["primeira_visita_id"] = owner_with_pet_and_visit["visit_id"]
+    # A linha de antes é lida do banco e é o valor esperado no fim.
+    contexto["primeira_antes"] = db.execute(
+        SELECT_VISIT_ROW, (contexto["primeira_visita_id"],)
+    ).fetchone()    
 
 # ---------------------------------------------------------------------------
 # WHEN
@@ -114,6 +128,12 @@ def post_visita_com_descricao(api, visits_to_delete, ler_corpo, contexto, caminh
 def post_visita(api, db, visits_to_delete, ler_corpo, contexto, caminho, data):
     corpo = {"date": _resolver_data(data, db, contexto), "description": f"Consulta {uuid.uuid4().hex[:8]}"}
     _enviar_visita(api, visits_to_delete, ler_corpo, contexto, caminho, corpo)
+
+@when(parsers.parse('enviar POST para "{caminho}" com as mesmas informações da visita já registrada'))
+def post_visita_duplicada(api, visits_to_delete, ler_corpo, contexto, caminho):
+    _, data, descricao = contexto["primeira_antes"]
+    corpo = {"date": data.isoformat(), "description": descricao}
+    _enviar_visita(api, visits_to_delete, ler_corpo, contexto, caminho, corpo)    
     
 # ---------------------------------------------------------------------------
 # THEN
@@ -140,3 +160,23 @@ def visita_no_banco(db, contexto):
 def pet_sem_visitas(db, contexto):
     total = db.execute(COUNT_VISITS_OF_PET, (contexto["pet_id"],)).fetchone()[0]
     assert total == 0, f"O pet tem {total} visita(s) no banco"    
+
+@then("o pet deve ter duas visitas iguais no banco, uma de cada envio")
+def duas_visitas_iguais(db, contexto):
+    assert "visit_id" in contexto, "A resposta do segundo envio não devolveu o id da visita"
+    enviado = contexto["enviado"]
+    linhas = db.execute(
+        SELECT_VISIT_IDS_BY_CONTENT, (contexto["pet_id"], enviado["date"], enviado["description"])
+    ).fetchall()
+    ids = [linha[0] for linha in linhas]
+    assert len(ids) == 2, f"Esperava 2 visitas iguais, achei {len(ids)}: {ids}"
+    assert contexto["primeira_visita_id"] in ids
+    assert contexto["visit_id"] in ids
+    assert contexto["visit_id"] != contexto["primeira_visita_id"]
+
+
+@then("a primeira visita deve continuar a mesma de antes")
+def primeira_visita_igual(db, contexto):
+    depois = db.execute(SELECT_VISIT_ROW, (contexto["primeira_visita_id"],)).fetchone()
+    assert depois == contexto["primeira_antes"], f"antes={contexto['primeira_antes']} depois={depois}"
+        

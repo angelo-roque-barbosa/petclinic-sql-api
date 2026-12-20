@@ -65,11 +65,22 @@ Cenário: Criar visita com 30 dias no futuro
 
 # Hoje não há limite de antecedência para agendamentos: a API aceita datas de anos e milênios à frente.
 
-  @CT_API_VISITS_07 @positiva @criacao @media
-  Cenário: Criar visita no dia 29/02 de um ano bissexto
-    Dado que existe um dono válido com um pet nascido em 2019
-    Quando enviar POST para "/visits" com a data "2020-02-29" e uma descrição única
-    Então deve responder 201
-    E a visita deve estar gravada no banco para o pet com a data e a descrição enviadas
+@CT_API_VISITS_07 @positiva @criacao @media
+Cenário: Criar visita no dia 29/02 de um ano bissexto
+  Dado que existe um dono válido com um pet nascido em 2019
+  Quando enviar POST para "/visits" com a data "2020-02-29" e uma descrição única
+  Então deve responder 201
+  E a visita deve estar gravada no banco para o pet com a data e a descrição enviadas
 
 # CT_API_VISITS_07: 29/02 em ano não bissexto (2021-02-29) responde 500 (BUG-08), registrado no BUGS.md
+
+# CT_API_VISITS_08: data fora do formato ISO ('04/03/2010', 'yesterday', 'ontem') responde 500 (BUG-08)
+# e o número 20100403 é gravado como 57003-01-14 (BUG-13); registrados no BUGS.md
+
+@CT_API_VISITS_09 @positiva @criacao @baixa
+Cenário: Criar visita duplicada
+  Dado que existe um dono válido com um pet e uma visita no banco
+  Quando enviar POST para "/visits" com as mesmas informações da visita já registrada
+  Então deve responder 201
+  E o pet deve ter duas visitas iguais no banco, uma de cada envio
+  E a primeira visita deve continuar a mesma de antes
