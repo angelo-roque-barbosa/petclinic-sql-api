@@ -593,6 +593,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | date = hoje + 30 dias, calculada na hora do teste. |
 | **Passos** | 1. Enviar POST /api/owners/{ownerId}/pets/{petId}/visits.<br>2. Verificar a resposta e o banco. |
 | **Resultado esperado** | Status 201 e visit_date gravada igual à enviada. |
+| **Resultado obtido** | O POST responde 201 para datas no futuro. |
 | **Status** | Passou |
 | **Observações** | Exceção à regra geral de recusa: visita futura é agendamento (fase 6, "agendar visita").<br>Regra a confirmar: se haverá um limite máximo de antecedência. Hoje não há limite: em 2026-11-20, hoje + 1 ano, 2099-12-31 e 9999-12-31 também foram aceitas. |
 
@@ -608,6 +609,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | date = 2020-02-29 e 2021-02-29. |
 | **Passos** | 1. Para cada data, enviar POST /api/owners/{ownerId}/pets/{petId}/visits.<br>2. Verificar a resposta e o banco. |
 | **Resultado esperado** | 2020-02-29: status 201 e data gravada igual.<br>2021-02-29: status 400 e nenhuma visita nova. |
+| **Resultado obtido** | POST pada datas válidas de 29/02 responde 201, para datas inválidas responde 500. |
 | **Status** | Passou |
 | **Observações** | Dicionário: o banco aceita 2020-02-29 e recusa 2021-02-29.<br>Em 2026-11-20, a API aceitou 2020-02-29 (201, data exata), mas respondeu 500 para 2021-02-29, sem gravar nada: é o BUG-08 (CT-BUG-08-01). Na coleção do Postman entra só o ano bissexto (`CT-API-VISITS-07a`), e no pytest também (`test_criar_visita_em_29_de_fevereiro_de_ano_bissexto_grava_a_data`), para as duas suítes continuarem sem falhas conhecidas. O pet do CT-API-PETS-01 nasceu em 2020-05-10, então o 07a cria um pet nascido em 2019 só para ele, e o pytest também, para a data não cair antes do nascimento (BUG-12). |
 

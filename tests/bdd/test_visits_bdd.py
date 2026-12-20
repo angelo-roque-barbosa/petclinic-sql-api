@@ -6,6 +6,9 @@ from pytest_bdd import scenarios, given, when, then, parsers
 import re
 from datetime import datetime, timedelta, timezone
 
+from datetime import date, datetime, timedelta, timezone
+from conftest import INSERT_PET, DELETE_PET
+
 scenarios("visits.feature")
 
 SELECT_VISIT_ROW = "SELECT pet_id, visit_date, description FROM visits WHERE id = %s;"
@@ -20,6 +23,16 @@ SELECT_PET_BIRTH_DATE = "SELECT birth_date FROM pets WHERE id = %s;"
 def contexto():
     """Passa dados entre os steps do mesmo cenário."""
     return {}
+
+@pytest.fixture
+def pet_born_before_2020(db, prepared_owner, prepared_pet_type):
+    """Pet nascido em 2019-01-15, para a visita de 29/02/2020 não cair antes do nascimento (BUG-12)."""
+    pet_id = db.execute(
+        INSERT_PET, ("Bidu", date(2019, 1, 15), prepared_pet_type, prepared_owner)
+    ).fetchone()[0]
+    yield pet_id
+    db.execute("DELETE FROM visits WHERE pet_id = %s;", (pet_id,))   # a visita antes do pet
+    db.execute(DELETE_PET, (pet_id,))
 
 
 def _resolver_caminho(caminho, contexto):
@@ -69,6 +82,11 @@ def dono_com_pet(owner_with_pet, visits_to_delete, contexto):
     # Pedir visits_to_delete aqui garante que a visita seja apagada ANTES do pet.
     contexto["owner_id"] = owner_with_pet["owner_id"]
     contexto["pet_id"] = owner_with_pet["pet_id"]
+
+@given("que existe um dono válido com um pet nascido em 2019")
+def dono_com_pet_de_2019(prepared_owner, pet_born_before_2020, contexto):
+    contexto["owner_id"] = prepared_owner
+    contexto["pet_id"] = pet_born_before_2020    
 
 # ---------------------------------------------------------------------------
 # WHEN
