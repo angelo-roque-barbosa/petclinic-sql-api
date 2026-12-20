@@ -3,6 +3,9 @@ import uuid
 import pytest
 from pytest_bdd import scenarios, given, when, then, parsers
 
+import re
+from datetime import datetime, timedelta, timezone
+
 scenarios("visits.feature")
 
 SELECT_VISIT_ROW = "SELECT pet_id, visit_date, description FROM visits WHERE id = %s;"
@@ -43,11 +46,19 @@ def _enviar_visita(api, visits_to_delete, ler_corpo, contexto, caminho, corpo):
         contexto["visit_id"] = visit_id
         visits_to_delete.append(visit_id)   # limpeza por SQL no fim do teste
 
+def _hoje_utc():
+    # O documento define "hoje" em UTC. A data local do Brasil pode ser um dia antes ou depois.
+    return datetime.now(timezone.utc).date()
+
+
 def _resolver_data(data, db, contexto):
-    """"dataDeNascimentoDoPet" vira a data de nascimento do pet, lida do banco."""
+    """Traduz nomes em datas: "dataDeNascimentoDoPet" (lida do banco) e "hoje+Ndias" (em UTC)."""
     if data == "dataDeNascimentoDoPet":
         return db.execute(SELECT_PET_BIRTH_DATE, (contexto["pet_id"],)).fetchone()[0].isoformat()
-    return data   # data literal, como "2026-11-15"        
+    futuro = re.fullmatch(r"hoje\+(\d+)dias", data)
+    if futuro:
+        return (_hoje_utc() + timedelta(days=int(futuro.group(1)))).isoformat()
+    return data   # data literal, como "2026-11-15"     
 
 # ---------------------------------------------------------------------------
 # GIVEN

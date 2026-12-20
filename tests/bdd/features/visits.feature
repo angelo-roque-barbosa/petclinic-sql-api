@@ -47,7 +47,7 @@ Cenário: Criar visita com descrição de 256 caracteres
   Então deve responder 400
   E o pet não deve ter visitas no banco
 
-@CT_API_VISITS_05a @positiva @alta
+@CT_API_VISITS_05a @positiva @criacao @alta
 Cenário: Criar visita no dia do nascimento do pet
   Dado que existe um dono válido com um pet no banco
   Quando enviar POST para "/visits" com a data "dataDeNascimentoDoPet" e uma descrição única
@@ -55,3 +55,12 @@ Cenário: Criar visita no dia do nascimento do pet
   E a visita deve estar gravada no banco para o pet com a data e a descrição enviadas
 
 #API não conferi datas de POST para "/visits" aceita visitas com datas antes do nascimento do pet, registrado como BUG-12 no BUGS.md.
+
+@CT_API_VISITS_06 @positiva @criacao @media
+Cenário: Criar visita com 30 dias no futuro
+ Dado que existe um dono válido com um pet no banco
+ Quando enviar POST para "/visits" com a data "hoje+30dias" e uma descrição única
+ Então deve responder 201
+ E a visita deve estar gravada no banco para o pet com a data e a descrição enviadas
+
+# Hoje não há limite de antecedência para agendamentos: a API aceita datas de anos e milênios à frente.

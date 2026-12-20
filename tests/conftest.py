@@ -389,6 +389,22 @@ def vets_to_delete(db):
         db.execute(DELETE_VET_SPECIALTIES_BY_VET, (vet_id,))
         db.execute(DELETE_VET, (vet_id,))
 
+@pytest.fixture
+def vet(db):
+    cur = db.cursor()
+    cur.execute(INSERT_VET, ("Teste", "Fixture"))
+    vet_id = cur.fetchone()[0]
+    db.commit()
+    try:
+        cur.execute(INSERT_VET_SPECIALTY, (vet_id, 1))
+        db.commit()
+        yield vet_id
+    finally:
+        db.rollback()  # limpa transação abortada, se houver
+        cur.execute(DELETE_VET_SPECIALTIES_BY_VET, (vet_id,))
+        cur.execute(DELETE_VET, (vet_id,))
+        db.commit()
+
 
 @pytest.fixture
 def users_to_delete(db):
