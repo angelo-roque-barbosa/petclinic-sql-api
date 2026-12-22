@@ -92,4 +92,15 @@ Cenário: Criar visita para pet inexistente
   Então deve responder 404
   E o total de visitas no banco deve continuar o mesmo
   E o pet não deve ter visitas no banco 
-  
+
+# CT_API_VISITS_11: visita enviada pelo dono errado (dono A na URL, pet do dono B) responde 201 e é gravada (BUG-10);
+# com dono inexistente na URL também responde 201, porque o dono da URL é ignorado; registrado no BUGS.md
+
+@CT_API_VISITS_12 @positiva @exclusao @media
+Cenário: Apagar visita
+  Dado que existe um dono válido com um pet e duas visitas no banco
+  Quando enviar DELETE para "/visits/{visitId}"
+  Então deve responder 204
+  E a visita não deve existir no banco
+  E a outra visita do pet deve continuar no banco
+  E o dono e o pet devem continuar no banco

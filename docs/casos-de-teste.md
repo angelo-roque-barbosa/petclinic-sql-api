@@ -673,6 +673,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | ownerId = A, petId = pet do dono B. |
 | **Passos** | 1. Enviar POST /api/owners/{A}/pets/{pet de B}/visits.<br>2. Verificar a resposta e as visitas do pet no banco. |
 | **Resultado esperado** | Status 4xx (404 ou 400) e zero visitas. |
+| **Resultado obtido** | Status 201. O corpo devolveu date "2026-11-15", description "Visita pelo dono errado", id 68 e petId 124 (pet do dono B). No banco há 1 visita do pet 124 com esses dados: a API gravou a visita enviada pelo dono A, que não é o dono do pet (BUG-10). |
 | **Status** | Passou |
 | **Observações** | O banco só liga visita a pet; a ligação dono-pet no caminho é responsabilidade da API.<br>Em 2026-11-21, a visita pelo dono A no pet do dono B respondeu 201 e foi gravada: é o BUG-10 (CT-BUG-10-01). Com um dono inexistente na URL, também 201: no POST de visita, o dono da URL é ignorado, o que ampliou o BUG-10. Nenhum valor passa hoje, então o caso não entra na coleção do Postman, que continua sem falhas conhecidas. |
 
@@ -687,7 +688,8 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Pré-condições** | Dono, tipo, pet e duas visitas dele gravados por SQL na fixture `pet_with_two_visits` (tests/conftest.py). A segunda visita é o controle. |
 | **Dados de teste** | Id da visita. |
 | **Passos** | 1. Enviar DELETE /api/visits/{visitId}.<br>2. Verificar a resposta e o banco. |
-| **Resultado esperado** | Status 2xx; nenhuma linha de `visits` com esse id; o pet continua no banco. |
+| **Resultado esperado** | Status 204; nenhuma linha de `visits` com esse id; o pet continua no banco. |
+| **Resultado obtido** | O DELETE responde 204, a visita é apagada do, as outras visitas do pet e os dados do dono e do pet continuam no banco. |
 | **Status** | Passou |
 | **Observações** | Dicionário: nada aponta para `visits`, então a exclusão é livre.<br>"Trocar o pet de uma visita" não tem caso: PUT /api/visits/{id} não recebe petId (contrato VisitFields).<br>Em 2026-11-21, a API respondeu 204, a visita sumiu e o pet continuou, com a outra visita dele. Na coleção do Postman: `CT-API-VISITS-12`, que cria duas visitas no mesmo pet para provar que só a do id enviado sai. |
 

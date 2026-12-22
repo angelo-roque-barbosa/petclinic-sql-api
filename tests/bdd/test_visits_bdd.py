@@ -103,7 +103,15 @@ def dono_com_pet_e_visita(db, owner_with_pet_and_visit, visits_to_delete, contex
     # A linha de antes é lida do banco e é o valor esperado no fim.
     contexto["primeira_antes"] = db.execute(
         SELECT_VISIT_ROW, (contexto["primeira_visita_id"],)
-    ).fetchone()    
+    ).fetchone()
+
+@given("que existe um dono válido com um pet e duas visitas no banco")
+def dono_com_pet_e_duas_visitas(pet_with_two_visits, contexto):
+    contexto["owner_id"] = pet_with_two_visits["owner_id"]
+    contexto["pet_id"] = pet_with_two_visits["pet_id"]
+    contexto["visit_id"] = pet_with_two_visits["visit_id"]                 # a que será apagada
+    contexto["second_visit_id"] = pet_with_two_visits["second_visit_id"]   # o controle
+
 
 # ---------------------------------------------------------------------------
 # WHEN
@@ -152,6 +160,10 @@ def post_visita_pet_inexistente(api, db, visits_to_delete, ler_corpo, contexto, 
     if visit_id is not None:
         contexto["visit_id"] = visit_id
         visits_to_delete.append(visit_id)   # só entra se a API gravar, o que seria um bug
+
+@when(parsers.parse('enviar DELETE para "{caminho}"'))
+def apaga_visita(api, contexto, caminho):
+    contexto["resposta"] = api.delete(caminho.format(visitId=contexto["visit_id"]))        
 
 # ---------------------------------------------------------------------------
 # THEN
@@ -203,4 +215,20 @@ def total_visitas_igual(db, contexto):
     depois = db.execute(COUNT_ALL_VISITS).fetchone()[0]
     antes = contexto["total_visitas_antes"]
     assert depois == antes, f"visitas: {antes} -> {depois}"
-    
+
+@then("a visita não deve existir no banco")
+def visita_nao_existe(db, contexto):
+    linha = db.execute("SELECT 1 FROM visits WHERE id = %s;", (contexto["visit_id"],)).fetchone()
+    assert linha is None, f"Visita {contexto['visit_id']} ainda existe"
+
+
+@then("a outra visita do pet deve continuar no banco")
+def outra_visita_continua(db, contexto):
+    linha = db.execute("SELECT 1 FROM visits WHERE id = %s;", (contexto["second_visit_id"],)).fetchone()
+    assert linha is not None, f"A visita de controle {contexto['second_visit_id']} sumiu"
+
+
+@then("o dono e o pet devem continuar no banco")
+def dono_e_pet_continuam(db, contexto):
+    assert db.execute("SELECT 1 FROM owners WHERE id = %s;", (contexto["owner_id"],)).fetchone() is not None
+    assert db.execute("SELECT 1 FROM pets WHERE id = %s;", (contexto["pet_id"],)).fetchone() is not None
