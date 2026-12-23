@@ -25,3 +25,23 @@ Esquema do Cenário: Criar tipo de pet sem nome, vazio ou só com espaços
   | name nulo             |
   | name vazio            |
   | name com três espaços |
+
+@CT_API_PET_TYPES_03a @positiva @criacao @baixa
+Esquema do Cenário: Criar tipo de pet com nome de 80 caracteres
+  Dado que não existe um tipo de pet com o nome "<nome>" no banco
+  Quando enviar POST para "/pettypes" com o nome "<nome>"
+  Então deve responder 201
+  E o tipo de pet deve estar gravado no banco com o nome enviado
+
+  Exemplos:
+  | nome                                                                             |
+  | abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzab |
+  | áéíóúâêôãõçáéíóúâêôãõçáéíóúâêôãõçáéíóúâêôãõçáéíóúâêôãõçáéíóúâêôãõçáéíóúâêôãõçáéí |
+
+@CT_API_PET_TYPES_03b @negativa @criacao @baixa
+Cenário: Criar tipo de pet com nome de 81 caracteres
+  Dado que o total de tipos de pet no banco foi guardado
+  Quando enviar POST para "/pettypes" com o nome "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabx"
+  Então deve responder 400
+  E o total de tipos de pet no banco deve continuar o mesmo
+  

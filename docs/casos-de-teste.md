@@ -725,6 +725,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | Corpo sem name, name = null, `''` e `'   '` (no pytest, um `parametrize` com os quatro corpos). |
 | **Passos** | 1. Contar as linhas de `types`.<br>2. Para cada corpo, enviar POST /api/pettypes.<br>3. Verificar cada resposta e contar de novo. |
 | **Resultado esperado** | Status 400 em todos e mesma contagem. |
+| **Resultado obtido** | O POST respondeu 400, e o tipo de pet no banco continuou como estava. | 
 | **Status** | Passou |
 | **Observações** | Dicionário: o banco aceita NULL e `''`.<br>Em 2026-11-21, os quatro corpos responderam 400 apontando só o campo `name`, e nenhum tipo foi gravado: quem recusa é a validação da API (`@NotNull`, tamanho de 1 a 80 e o `pattern` do contrato, que exige uma letra no início). Na coleção do Postman: `CT-API-PET-TYPES-02a` a `02d`, um por corpo, na pasta Pettypes, logo depois do `CT-API-PET-TYPES-01`.<br>Espaço no fim é aceito: `'gato '` foi gravado com o espaço, porque o `pattern` permite espaço depois da primeira letra. Ao lado de `gato`, isso é nome repetido: entrou no BUG-14 (CT-API-PET-TYPES-05). |
 
@@ -738,7 +739,8 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Objetivo** | Garantir que o limite do contrato vale e que o nome aceito é gravado inteiro. |
 | **Dados de teste** | name com 80 e com 81 caracteres. No pytest, o 80 roda também com letras acentuadas (160 bytes), para pegar um limite contado em bytes. |
 | **Passos** | 1. Para cada tamanho, enviar POST /api/pettypes.<br>2. Verificar a resposta e o banco. |
-| **Resultado esperado** | 80: status 2xx e nome gravado com 80 caracteres.<br>81: status 400 e nenhum tipo novo. |
+| **Resultado esperado** | 80: status 201 e nome gravado com 80 caracteres.<br>81: status 400 e nenhum tipo novo. |
+| **Resultado obtido** | O POST com 80 caracteres respondeu 201, o tipo de pet foi gravado no banco com o nome informado, o POST com 81 caracteres respondeu 400, e nenhum tipo novo foi gravado no banco. |
 | **Status** | Passou |
 | **Observações** | Em 2026-11-21, 80 caracteres responderam 201 e foram gravados inteiros; 81 responderam 400 apontando o campo `name`, sem gravar nada. O limite conta caracteres, não bytes: 80 letras acentuadas (160 bytes) também foram aceitas. Na coleção do Postman: `CT-API-PET-TYPES-03a` (80) e `03b` (81), na pasta Pettypes. |
 
