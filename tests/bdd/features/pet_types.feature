@@ -11,3 +11,17 @@ Cenário: Criar tipo de pet com nome válido
   Quando enviar POST para "/pettypes" com o nome "coelho"
   Então deve responder 201
   E o tipo de pet deve estar gravado no banco com o nome enviado
+
+@CT_API_PET_TYPES_02 @negativa @criacao @media
+Esquema do Cenário: Criar tipo de pet sem nome, vazio ou só com espaços
+  Dado que o total de tipos de pet no banco foi guardado
+  Quando enviar POST para "/pettypes" com o corpo "<corpo>"
+  Então deve responder 400
+  E o total de tipos de pet no banco deve continuar o mesmo
+
+  Exemplos:
+  | corpo                 |
+  | sem o campo name      |
+  | name nulo             |
+  | name vazio            |
+  | name com três espaços |
