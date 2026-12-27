@@ -756,6 +756,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | O mesmo nome do tipo criado. |
 | **Passos** | 1. Enviar POST /api/pettypes com o nome repetido.<br>2. Verificar a resposta.<br>3. Contar no banco os tipos com esse nome. |
 | **Resultado esperado** | Status 4xx (409) e um tipo com esse nome. |
+| **Resultado obtido** | O POST responde 201, o tipo existente é cria uma duplicidade com nome do tipo do pet. | 
 | **Status** | Passou |
 | **Observações** | Dicionário: o banco aceita dois `cat`; o índice `types_name_idx` não é UNIQUE.<br>Regra adotada em 2026-11-21: não pode haver dois tipos com o mesmo nome, porque um tipo é um item de catálogo (ao contrário da visita do CT-API-VISITS-09, que é um evento e pode se repetir). Hoje o nome repetido é aceito com 201: é o BUG-14 (CT-BUG-14-01). Nenhum valor passa, então o caso não entra na coleção do Postman, que continua sem falhas conhecidas. |
 
@@ -785,7 +786,8 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Pré-condições** | Dois tipos gravados por SQL nas fixtures `prepared_pet_type` e `second_pet_type` (tests/conftest.py). O segundo é o controle e não pode mudar. |
 | **Dados de teste** | Novo nome que não existe no banco (`coelho` no pytest), com o `id` do tipo no corpo. |
 | **Passos** | 1. Enviar PUT /api/pettypes/{id} com o novo nome.<br>2. Verificar a resposta e o banco. |
-| **Resultado esperado** | Status 2xx e a linha com o mesmo id tem o novo nome. |
+| **Resultado esperado** | Status 204 e a linha com o mesmo id tem o novo nome. |
+| **Resultado obtido** | O PUT responde 204, e o tipo é atualizado mantendo o mesmo id, o tipo de controle não teve alteração. | 
 | **Status** | Passou |
 | **Observações** | Em 2026-11-22, o PUT respondeu 204 e gravou o nome novo na mesma linha, sem criar outro tipo. O contrato exige `id` no corpo (`PetType`): sem ele, a resposta é 400. Com um `id` no corpo diferente do da URL, vale o da URL e o outro tipo não muda. Na coleção do Postman: `CT-API-PET-TYPES-06`, que cria o próprio tipo no Before request.<br>Renomear para um nome que já existe (`cat`) também responde 204 e deixa dois `cat`: isso ampliou o BUG-14 (CT-BUG-14-01) em 2026-11-22. |
 

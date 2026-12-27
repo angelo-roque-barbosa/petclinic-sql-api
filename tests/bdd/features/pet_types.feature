@@ -45,3 +45,17 @@ Cenário: Criar tipo de pet com nome de 81 caracteres
   Então deve responder 400
   E o total de tipos de pet no banco deve continuar o mesmo
   
+  # CT_API_PET_TYPES_04: tipo com nome já existente é aceito pela API (201), com dois tipos de mesmo nome
+  # no banco (BUG-14); registrado no BUGS.md
+
+  # CT_API_PET_TYPES_05: o mesmo nome com maiúsculas ou espaços diferentes ('Gato', 'gato ') é aceito (201),
+  # ampliando o BUG-14; registrado no BUGS.md
+
+@CT_API_PET_TYPES_06 @atualizacao @positiva @baixa
+Cenário: Atualizar nome do tipo do pet
+  Dado que não existe um tipo com nome coelho no banco
+  E existem dois tipos de pet no banco, o segundo é só de controle
+  Quando enviar PUT para "/pettypes{typeId}" com o id do tipo e o nome "coelho"
+  Então deve responder 204
+  E o tipo deve ter o novo nome no banco, no mesmo id
+  E o tipo de controle deve continuar o mesmo no banco
