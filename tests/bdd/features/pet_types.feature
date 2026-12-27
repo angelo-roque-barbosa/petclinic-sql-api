@@ -53,9 +53,18 @@ Cenário: Criar tipo de pet com nome de 81 caracteres
 
 @CT_API_PET_TYPES_06 @atualizacao @positiva @baixa
 Cenário: Atualizar nome do tipo do pet
-  Dado que não existe um tipo com nome coelho no banco
+  Dado que não existe um tipo de pet com o nome "coelho" no banco
   E existem dois tipos de pet no banco, o segundo é só de controle
-  Quando enviar PUT para "/pettypes{typeId}" com o id do tipo e o nome "coelho"
+  Quando enviar PUT para "/pettypes/{typeId}" com o id do tipo e o nome "coelho"
   Então deve responder 204
   E o tipo deve ter o novo nome no banco, no mesmo id
   E o tipo de controle deve continuar o mesmo no banco
+
+@CT_API_PET_TYPES_07 @exclusao @positiva @baixa
+Cenário: Apagar tipo de pet sem pets
+  Dado existem dois tipos de pet no banco, o segundo é só de controle
+  Quando enviar DELETE para "/pettypes/{typeId}" com o id do tipo
+  Então deve responder 204
+  E o tipo do mesmo id não deve existir no banco
+  E o tipo de controle deve continuar o mesmo no banco
+  

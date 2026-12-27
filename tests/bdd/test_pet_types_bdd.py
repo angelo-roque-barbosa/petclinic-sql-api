@@ -30,26 +30,30 @@ def contexto():
 # GIVEN
 # ---------------------------------------------------------------------------
 
+
 @given(parsers.parse('que não existe um tipo de pet com o nome "{nome}" no banco'))
 def tipo_nao_existe(db, contexto, nome):
     total = db.execute(COUNT_TYPES_BY_NAME, (nome,)).fetchone()[0]
     assert total == 0, f"Pré-condição falhou: já existe um tipo de pet '{nome}' no banco"
 
+
 @given("que o total de tipos de pet no banco foi guardado")
 def guarda_total_tipos(db, contexto):
     contexto["total_antes"] = db.execute(COUNT_ALL_TYPES).fetchone()[0]
+
 
 @given("existem dois tipos de pet no banco, o segundo é só de controle")
 def dois_tipos(db, prepared_pet_type, second_pet_type, contexto):
     contexto["type_id"] = prepared_pet_type
     contexto["controle_id"] = second_pet_type
     # A linha de antes é lida do banco e é o valor esperado no fim.
-    contexto["controle_antes"] = db.execute(SELECT_TYPE_ROW, (second_pet_type,)).fetchone()      
+    contexto["controle_antes"] = db.execute(SELECT_TYPE_ROW, (second_pet_type,)).fetchone()
 
 
 # ---------------------------------------------------------------------------
 # WHEN
 # ---------------------------------------------------------------------------
+
 
 @when(parsers.parse('enviar POST para "{caminho}" com o nome "{nome}"'))
 def post_tipo(api, pet_types_to_delete, ler_corpo, contexto, caminho, nome):
@@ -62,6 +66,7 @@ def post_tipo(api, pet_types_to_delete, ler_corpo, contexto, caminho, nome):
         contexto["type_id"] = type_id
         pet_types_to_delete.append(type_id)   # limpeza por SQL no fim do teste
 
+
 @when(parsers.parse('enviar POST para "{caminho}" com o corpo "{descricao}"'))
 def post_tipo_com_corpo(api, pet_types_to_delete, ler_corpo, contexto, caminho, descricao):
     corpo = CORPOS_INVALIDOS[descricao]
@@ -72,16 +77,23 @@ def post_tipo_com_corpo(api, pet_types_to_delete, ler_corpo, contexto, caminho, 
     if type_id is not None:
         pet_types_to_delete.append(type_id)   # só entra se a API gravar, o que seria um bug
 
+
 @when(parsers.parse('enviar PUT para "{caminho}" com o id do tipo e o nome "{nome}"'))
 def put_tipo(api, contexto, caminho, nome):
     corpo = {"id": contexto["type_id"], "name": nome}
     contexto["enviado"] = corpo
-    contexto["resposta"] = api.put(caminho.format(typeId=contexto["type_id"]), json=corpo)              
+    contexto["resposta"] = api.put(caminho.format(typeId=contexto["type_id"]), json=corpo)
+
+
+@when(parsers.parse('enviar DELETE para "{caminho}" com o id do tipo'))
+def apaga_tipo(api, contexto, caminho):
+    contexto["resposta"] = api.delete(caminho.format(typeId=contexto["type_id"]))
 
 
 # ---------------------------------------------------------------------------
 # THEN
 # ---------------------------------------------------------------------------
+
 
 @then(parsers.parse("deve responder {status:d}"))
 def checa_status(contexto, status):
@@ -96,11 +108,13 @@ def tipo_no_banco(db, contexto):
     assert linha is not None, f"Tipo {contexto['type_id']} não encontrado no banco"
     assert linha[0] == contexto["enviado"]["name"]
 
+
 @then("o total de tipos de pet no banco deve continuar o mesmo")
 def total_tipos_igual(db, contexto):
     depois = db.execute(COUNT_ALL_TYPES).fetchone()[0]
     antes = contexto["total_antes"]
     assert depois == antes, f"types: {antes} -> {depois}"
+
 
 @then("o tipo deve ter o novo nome no banco, no mesmo id")
 def tipo_renomeado(db, contexto):
@@ -112,4 +126,10 @@ def tipo_renomeado(db, contexto):
 @then("o tipo de controle deve continuar o mesmo no banco")
 def controle_igual(db, contexto):
     depois = db.execute(SELECT_TYPE_ROW, (contexto["controle_id"],)).fetchone()
-    assert depois == contexto["controle_antes"], f"antes={contexto['controle_antes']} depois={depois}"    
+    assert depois == contexto["controle_antes"], f"antes={contexto['controle_antes']} depois={depois}"
+
+
+@then("o tipo do mesmo id não deve existir no banco")
+def tipo_nao_existe_mais(db, contexto):
+    linha = db.execute(SELECT_TYPE_ROW, (contexto["type_id"],)).fetchone()
+    assert linha is None, f"Tipo {contexto['type_id']} ainda existe: {linha}"
