@@ -818,6 +818,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | Id do tipo. |
 | **Passos** | 1. Enviar DELETE /api/pettypes/{id}.<br>2. Verificar a resposta e o banco. |
 | **Resultado esperado** | Status 4xx (409); o tipo e o pet continuam no banco, com o mesmo type_id. |
+| **Resultado obtido** | O DELETE responde 204, apaga o tipo juntamente com pets e visitas dos pets do tipo que foi apagado. | 
 | **Status** | Passou |
 | **Observações** | Dicionário: a chave `pets_type_id_fkey` recusa no banco. Um 500 indica que a regra ficou só no banco.<br>Hoje a API responde 204 e apaga o tipo, os pets e as visitas: é o BUG-07 (CT-BUG-07-01). O contrato não documenta 409.<br>Reconfirmado em 2026-11-22: com um tipo, um pet dele e uma visita do pet, o DELETE do tipo respondeu 204 e os três sumiram (o dono ficou). Nenhum valor passa, então o caso não entra na coleção do Postman, que continua sem falhas conhecidas. |
 
@@ -838,6 +839,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | name de uma especialidade que não existe no banco: `cardiologia` no Postman e `dermatologia` no pytest. A especialidade criada é apagada no fim (fixture `specialties_to_delete` no pytest). |
 | **Passos** | 1. Enviar POST /api/specialties.<br>2. Verificar a resposta.<br>3. Buscar no banco a linha de `specialties` com o id devolvido. |
 | **Resultado esperado** | Passo 2: status 2xx de criação.<br>Passo 3: name igual ao enviado. |
+| **Resultado obtido** | O POST responde 201 e a especialidade é criada com o nome enviado. |
 | **Status** | Passou |
 | **Observações** | O contrato declara só 200 para o POST, mas na execução o status de criação é 201.<br>Em 2026-11-22, a API respondeu 201 e gravou o nome enviado. Na coleção do Postman: `CT-API-SPECIALTIES-01`, na pasta nova Specialties. O nome não leva sufixo numérico, porque o `pattern` do contrato só aceita letras, espaço, `-`, `&` e `/`. |
 

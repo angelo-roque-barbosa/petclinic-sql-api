@@ -68,3 +68,5 @@ Cenário: Apagar tipo de pet sem pets
   E o tipo do mesmo id não deve existir no banco
   E o tipo de controle deve continuar o mesmo no banco
   
+# CT_API_PET_TYPES_08 Apagar tipo de pet em uso, hoje o DELETE responde 204 e apaga o tipo, juntamente com os pets e as visitas dos pets do tipo apagado.
+# O BUG foi registrado como; CT-BUG-07-01 está em BUGS.md
