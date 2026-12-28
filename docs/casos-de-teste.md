@@ -869,6 +869,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | name com 80 e com 81 caracteres. No pytest, o 80 roda também com `&`, `/` e letras acentuadas (85 bytes), para pegar um limite contado em bytes ou um corte nesses caracteres. |
 | **Passos** | 1. Para cada tamanho, enviar POST /api/specialties.<br>2. Verificar a resposta e o banco. |
 | **Resultado esperado** | 80: status 2xx e nome gravado com 80 caracteres.<br>81: status 400 e nenhuma especialidade nova. |
+| **Resultado obtido** | O POST responde 201 para a especialidade com 80 caracteres, e responde 400 para a especialidade com 81 caracteres. |
 | **Status** | Passou |
 | **Observações** | Em 2026-11-22, 80 caracteres responderam 201 e foram gravados inteiros; 81 responderam 400 apontando o campo `name`, sem gravar nada. 80 caracteres com `&`, `/` e letras acentuadas também foram aceitos. Na coleção do Postman: `CT-API-SPECIALTIES-03a` (80) e `03b` (81), na pasta Specialties. |
 

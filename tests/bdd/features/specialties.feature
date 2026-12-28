@@ -25,4 +25,22 @@ Esquema do Cenário: Criar especialidade sem nome, vazio ou só com espaços
   | name nulo             |
   | name vazio            |
   | name com três espaços |
-  
+
+@CT_API_SPECIALTIES_03a @positiva @criacao @baixa
+Esquema do Cenário: Criar especialidade com nome de 80 caracteres
+  Dado que não existe uma especialidade com o nome "<nome>" no banco
+  Quando enviar POST para "/specialties" com o nome "<nome>"
+  Então deve responder 201
+  E a especialidade deve estar gravada no banco com o nome enviado
+
+  Exemplos:
+  | nome |
+  | abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzab |
+  | cirurgia & ortopedia / abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzáéíóú |
+
+@CT_API_SPECIALTIES_03b @negativa @criacao @baixa
+Cenário: Criar especialidade com nome de 81 caracteres
+  Dado que o total de especialidades no banco foi guardado
+  Quando enviar POST para "/specialties" com o nome "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabx"
+  Então deve responder 400
+  E o total de especialidades no banco deve continuar o mesmo
