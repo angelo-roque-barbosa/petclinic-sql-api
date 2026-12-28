@@ -854,6 +854,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | Corpo sem name, name = null, `''` e `'   '` (no pytest, um `parametrize` com os quatro corpos). |
 | **Passos** | 1. Contar as linhas de `specialties`.<br>2. Para cada corpo, enviar POST /api/specialties.<br>3. Verificar cada resposta e contar de novo. |
 | **Resultado esperado** | Status 400 em todos e mesma contagem. |
+| **Resultado obtido** | O POST responde 400 em alguns dos casos, como (sem campo name, name nulo, name vazio, name com três espaços) mas aceita formatos que deveriam ser inválidos, como (name com espaços e especialidade repetidas). |
 | **Status** | Passou |
 | **Observações** | Dicionário: o banco aceita NULL e `''`.<br>Em 2026-11-22, os quatro corpos responderam 400 apontando só o campo `name`, e nenhuma especialidade foi gravada, como no CT-API-PET-TYPES-02. Na coleção do Postman: `CT-API-SPECIALTIES-02a` a `02d`, um por corpo, na pasta Specialties.<br>Espaço no fim é aceito: `'cirurgia '` foi gravado com o espaço, porque o `pattern` permite espaço depois da primeira letra. Ao lado de `cirurgia`, isso é nome repetido: entrou no BUG-15. |
 

@@ -12,3 +12,17 @@ Cenário: Criar especialidade com o nome válido
   Então deve responder 201
   E a especialidade deve estar gravada no banco com o nome enviado
   
+@CT_API_SPECIALTIES_02 @negativa @criacao @media
+Esquema do Cenário: Criar especialidade sem nome, vazio ou só com espaços
+  Dado que o total de especialidades no banco foi guardado
+  Quando enviar POST para "/specialties" com o corpo "<corpo>"
+  Então deve responder 400
+  E o total de especialidades no banco deve continuar o mesmo
+
+  Exemplos:
+  | corpo                 |
+  | sem o campo name      |
+  | name nulo             |
+  | name vazio            |
+  | name com três espaços |
+  
