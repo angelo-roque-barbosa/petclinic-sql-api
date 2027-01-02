@@ -61,3 +61,14 @@ Cenário: Atualizar nome da especialidade
   E a especialidade deve ter o novo nome no banco, no mesmo id
   E a especialidade de controle deve continuar a mesma no banco
   E o total de especialidades no banco deve continuar o mesmo
+
+@CT_API_SPECIALTIES_07 @exclusao @positiva @baixa
+Cenário: Apagar especialidade sem veterinários
+  Dado existem duas especialidades no banco, a segunda é só de controle
+  E o total de ligações entre veterinários e especialidades foi guardado
+  Quando enviar DELETE para "/specialties/{specialtyId}"
+  Então deve responder 204
+  E a especialidade não deve existir no banco
+  E a especialidade de controle deve continuar a mesma no banco
+  E o total de ligações entre veterinários e especialidades deve continuar o mesmo
+  

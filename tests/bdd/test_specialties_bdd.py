@@ -8,6 +8,8 @@ SELECT_SPECIALTY_NAME_BY_ID = "SELECT name FROM specialties WHERE id = %s;"
 
 COUNT_ALL_SPECIALTIES = "SELECT COUNT(*) FROM specialties;"
 
+COUNT_VET_SPECIALTIES = "SELECT COUNT(*) FROM vet_specialties;"
+
 SELECT_SPECIALTY_ROW = "SELECT id, name FROM specialties WHERE id = %s;"
 
 # O Gherkin não guarda valor vazio nem só espaços numa célula, e não tem como omitir uma chave;
@@ -45,6 +47,10 @@ def duas_especialidades(db, prepared_specialty, second_specialty, contexto):
     # A linha de antes é lida do banco e é o valor esperado no fim.
     contexto["controle_antes"] = db.execute(SELECT_SPECIALTY_ROW, (second_specialty,)).fetchone()    
 
+@given("o total de ligações entre veterinários e especialidades foi guardado")
+def guarda_total_ligacoes(db, contexto):
+    contexto["ligacoes_antes"] = db.execute(COUNT_VET_SPECIALTIES).fetchone()[0]
+
 # ---------------------------------------------------------------------------
 # WHEN
 # ---------------------------------------------------------------------------
@@ -75,6 +81,10 @@ def put_especialidade(api, contexto, caminho, nome):
     corpo = {"name": nome}   # o id vai na URL; no corpo ele é readOnly
     contexto["enviado"] = corpo
     contexto["resposta"] = api.put(caminho.format(specialtyId=contexto["specialty_id"]), json=corpo)
+
+@when(parsers.parse('enviar DELETE para "{caminho}"'))
+def apaga_especialidade(api, contexto, caminho):
+    contexto["resposta"] = api.delete(caminho.format(specialtyId=contexto["specialty_id"]))
 
 # ---------------------------------------------------------------------------
 # THEN
@@ -110,4 +120,16 @@ def especialidade_renomeada(db, contexto):
 def controle_igual(db, contexto):
     depois = db.execute(SELECT_SPECIALTY_ROW, (contexto["controle_id"],)).fetchone()
     assert depois == contexto["controle_antes"], f"antes={contexto['controle_antes']} depois={depois}"
+
+@then("a especialidade não deve existir no banco")
+def especialidade_nao_existe_mais(db, contexto):
+    linha = db.execute(SELECT_SPECIALTY_ROW, (contexto["specialty_id"],)).fetchone()
+    assert linha is None, f"Especialidade {contexto['specialty_id']} ainda existe: {linha}"
+
+
+@then("o total de ligações entre veterinários e especialidades deve continuar o mesmo")
+def ligacoes_iguais(db, contexto):
+    depois = db.execute(COUNT_VET_SPECIALTIES).fetchone()[0]
+    antes = contexto["ligacoes_antes"]
+    assert depois == antes, f"vet_specialties: {antes} -> {depois}"
     
