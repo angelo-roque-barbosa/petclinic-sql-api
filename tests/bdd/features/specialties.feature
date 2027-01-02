@@ -44,3 +44,20 @@ Cenário: Criar especialidade com nome de 81 caracteres
   Quando enviar POST para "/specialties" com o nome "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabx"
   Então deve responder 400
   E o total de especialidades no banco deve continuar o mesmo
+
+# CT_API_SPECIALTIES_04 Criar especialidade com nome já existente, o POST responde 201 e cria especialidade já existente no banco.
+# O Bug está registrado no BUGS.md identificado como BUG-15
+
+# CT_API_SPECIALTIES_05 Criar especialidade com o mesmo nome em maiúscula, o POST responde 201 e cria especialidade semelhantes no banco.
+# O Bug está registrado no BUGS.md identificado como BUG-15
+
+@CT_API_SPECIALTIES_06 @atualizacao @positiva @baixa
+Cenário: Atualizar nome da especialidade
+  Dado que não existe uma especialidade com o nome "dermatologia" no banco
+  E existem duas especialidades no banco, a segunda é só de controle
+  E que o total de especialidades no banco foi guardado
+  Quando enviar PUT para "/specialties/{specialtyId}" com o nome "dermatologia"
+  Então deve responder 204
+  E a especialidade deve ter o novo nome no banco, no mesmo id
+  E a especialidade de controle deve continuar a mesma no banco
+  E o total de especialidades no banco deve continuar o mesmo

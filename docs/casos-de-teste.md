@@ -885,6 +885,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | O mesmo nome. |
 | **Passos** | 1. Enviar POST /api/specialties com o nome repetido.<br>2. Verificar a resposta.<br>3. Contar no banco as especialidades com esse nome. |
 | **Resultado esperado** | Status 4xx (409) e uma especialidade com esse nome. |
+| **Resultado obtido** | O POST responde 201, e cria especialidade já existente no banco. |
 | **Status** | Passou |
 | **Observações** | Dicionário: o banco aceita duas `surgery`.<br>Regra adotada em 2026-11-22, a mesma dos tipos de pet: não pode haver duas especialidades com o mesmo nome, comparado sem diferenciar maiúsculas e sem os espaços das pontas. Hoje o nome repetido é aceito com 201: é o BUG-15 (CT-BUG-15-01). Nenhum valor passa, então o caso não entra na coleção do Postman. |
 
@@ -900,6 +901,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | O mesmo nome com a primeira letra maiúscula. |
 | **Passos** | 1. Enviar POST /api/specialties com o nome em outra caixa.<br>2. Verificar a resposta.<br>3. Contar no banco as especialidades com esse nome, sem diferenciar maiúsculas. |
 | **Resultado esperado** | Status 4xx (409) e uma especialidade. |
+| **Resultado obtido** | O POST responde 201 e cria especialidade com nomes semelhantes aos já existente no banco. |
 | **Status** | Passou |
 | **Observações** | Dicionário: o banco aceita `Surgery` ao lado de `surgery`.<br>Regra adotada em 2026-11-22: a comparação não diferencia maiúsculas nem considera os espaços das pontas. `Radiology` e `radiology ` foram aceitos ao lado de `radiology`: está no BUG-15 (CT-BUG-15-01). O caso não entra na coleção do Postman. |
 
@@ -915,6 +917,7 @@ Casos de teste derivados do [dicionário de dados](dicionario-de-dados.md), um p
 | **Dados de teste** | Novo nome que não existe no banco (`dermatologia` no pytest), só o `name` no corpo. |
 | **Passos** | 1. Enviar PUT /api/specialties/{id} com o novo nome.<br>2. Verificar a resposta e o banco. |
 | **Resultado esperado** | Status 2xx e a linha com o mesmo id tem o novo nome. |
+| **Resultado obtido** | O PUT responde 204, a especialidade é atualizada no banco com o nome que foi enviado. |
 | **Status** | Passou |
 | **Observações** | Em 2026-11-22, o PUT respondeu 204 e gravou o nome novo na mesma linha, sem criar outra especialidade. Ao contrário do PUT de tipo, o `id` não é exigido no corpo: o contrato o marca como `readOnly` em `Specialty`. Com um `id` diferente no corpo, vale o da URL. Na coleção do Postman: `CT-API-SPECIALTIES-06`, que cria a própria especialidade no Before request. Renomear para um nome que já existe também é aceito: está no BUG-15. |
 

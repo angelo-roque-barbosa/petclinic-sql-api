@@ -8,6 +8,8 @@ SELECT_SPECIALTY_NAME_BY_ID = "SELECT name FROM specialties WHERE id = %s;"
 
 COUNT_ALL_SPECIALTIES = "SELECT COUNT(*) FROM specialties;"
 
+SELECT_SPECIALTY_ROW = "SELECT id, name FROM specialties WHERE id = %s;"
+
 # O Gherkin não guarda valor vazio nem só espaços numa célula, e não tem como omitir uma chave;
 # por isso o .feature usa um nome e o Python traduz para o corpo real.
 CORPOS_INVALIDOS = {
@@ -34,8 +36,14 @@ def especialidade_nao_existe(db, contexto, nome):
 
 @given("que o total de especialidades no banco foi guardado")
 def guarda_total_especialidades(db, contexto):
-    contexto["total_antes"] = db.execute(COUNT_ALL_SPECIALTIES).fetchone()[0]    
+    contexto["total_antes"] = db.execute(COUNT_ALL_SPECIALTIES).fetchone()[0]
 
+@given("existem duas especialidades no banco, a segunda é só de controle")
+def duas_especialidades(db, prepared_specialty, second_specialty, contexto):
+    contexto["specialty_id"] = prepared_specialty
+    contexto["controle_id"] = second_specialty
+    # A linha de antes é lida do banco e é o valor esperado no fim.
+    contexto["controle_antes"] = db.execute(SELECT_SPECIALTY_ROW, (second_specialty,)).fetchone()    
 
 # ---------------------------------------------------------------------------
 # WHEN
@@ -62,6 +70,11 @@ def post_especialidade_com_corpo(api, specialties_to_delete, ler_corpo, contexto
     if specialty_id is not None:
         specialties_to_delete.append(specialty_id)   # só entra se a API gravar, o que seria um bug        
 
+@when(parsers.parse('enviar PUT para "{caminho}" com o nome "{nome}"'))
+def put_especialidade(api, contexto, caminho, nome):
+    corpo = {"name": nome}   # o id vai na URL; no corpo ele é readOnly
+    contexto["enviado"] = corpo
+    contexto["resposta"] = api.put(caminho.format(specialtyId=contexto["specialty_id"]), json=corpo)
 
 # ---------------------------------------------------------------------------
 # THEN
@@ -84,4 +97,17 @@ def especialidade_no_banco(db, contexto):
 def total_especialidades_igual(db, contexto):
     depois = db.execute(COUNT_ALL_SPECIALTIES).fetchone()[0]
     antes = contexto["total_antes"]
-    assert depois == antes, f"specialties: {antes} -> {depois}"    
+    assert depois == antes, f"specialties: {antes} -> {depois}"
+
+@then("a especialidade deve ter o novo nome no banco, no mesmo id")
+def especialidade_renomeada(db, contexto):
+    linha = db.execute(SELECT_SPECIALTY_ROW, (contexto["specialty_id"],)).fetchone()
+    assert linha is not None, f"Especialidade {contexto['specialty_id']} não encontrada no banco"
+    assert linha[1] == contexto["enviado"]["name"], f"nome gravado: {linha[1]!r}"
+
+
+@then("a especialidade de controle deve continuar a mesma no banco")
+def controle_igual(db, contexto):
+    depois = db.execute(SELECT_SPECIALTY_ROW, (contexto["controle_id"],)).fetchone()
+    assert depois == contexto["controle_antes"], f"antes={contexto['controle_antes']} depois={depois}"
+    
